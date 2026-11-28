@@ -96,6 +96,27 @@ export const Upload = (p) => (
   </Icon>
 );
 
+export const Trophy = (p) => (
+  <Icon {...p}>
+    <path d="M8 4h8v5a4 4 0 01-8 0z" />
+    <path d="M8 6H5.5a2.5 2.5 0 002.9 3.6M16 6h2.5a2.5 2.5 0 01-2.9 3.6M12 13v4M9 20h6M10 17h4" />
+  </Icon>
+);
+
+export const Stopwatch = (p) => (
+  <Icon {...p}>
+    <circle cx="12" cy="13.5" r="7" />
+    <path d="M12 13.5V10M10 3h4M12 3v3.5M18.2 7.3l1.3-1.3" />
+  </Icon>
+);
+
+export const Search = (p) => (
+  <Icon {...p}>
+    <circle cx="11" cy="11" r="6" />
+    <path d="M20 20l-4.6-4.6" />
+  </Icon>
+);
+
 export function Logo({ size = 22 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

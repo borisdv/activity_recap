@@ -4,7 +4,8 @@ import { CATEGORIES } from './categories.js';
 
 const DAY_MS = 86_400_000;
 
-function dayIndex(date) {
+/** Days since 1970-01-01 for a 'YYYY-MM-DD' date (timezone-free). */
+export function dayIndex(date) {
   const [y, m, d] = date.split('-').map(Number);
   return Date.UTC(y, m - 1, d) / DAY_MS;
 }
@@ -13,7 +14,8 @@ export function emptyTotals() {
   return { count: 0, distanceM: 0, durationS: 0, elevationGainM: 0, calories: 0 };
 }
 
-function addTo(totals, a) {
+/** Adds one activity to a totals object (see emptyTotals) and returns it. */
+export function addTo(totals, a) {
   totals.count += 1;
   totals.distanceM += a.distanceM ?? 0;
   totals.durationS += a.durationS ?? 0;

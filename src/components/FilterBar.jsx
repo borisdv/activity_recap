@@ -2,8 +2,8 @@ import { CATEGORIES, categoryById } from '../lib/categories.js';
 import { MEASURES } from '../lib/measures.js';
 import { Segmented } from './ui.jsx';
 
-/** Sport and measure: scope everything below. */
-export default function FilterBar({ sports, sport, onSport, measure, onMeasure, distanceDisabled }) {
+/** Sport and measure: scope everything below. Views that ignore the measure pass showMeasure={false}. */
+export default function FilterBar({ sports, sport, onSport, measure, onMeasure, distanceDisabled, showMeasure = true }) {
   const present = CATEGORIES.filter((c) => sports.includes(c.id));
   return (
     <div className="filter-bar">
@@ -23,17 +23,19 @@ export default function FilterBar({ sports, sport, onSport, measure, onMeasure, 
           </button>
         ))}
       </div>
-      <Segmented
-        label="Measure"
-        value={measure}
-        onChange={onMeasure}
-        options={Object.entries(MEASURES).map(([id, m]) => ({
-          value: id,
-          label: m.label,
-          disabled: id === 'distance' && distanceDisabled,
-          title: id === 'distance' && distanceDisabled ? 'These activities have no distance' : undefined,
-        }))}
-      />
+      {showMeasure && (
+        <Segmented
+          label="Measure"
+          value={measure}
+          onChange={onMeasure}
+          options={Object.entries(MEASURES).map(([id, m]) => ({
+            value: id,
+            label: m.label,
+            disabled: id === 'distance' && distanceDisabled,
+            title: id === 'distance' && distanceDisabled ? 'These activities have no distance' : undefined,
+          }))}
+        />
+      )}
     </div>
   );
 }

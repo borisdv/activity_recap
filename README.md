@@ -2,7 +2,8 @@
 
 A web page that takes your **Garmin activity export** (two or three years work
 best), analyses it and **compares your years**: running totals through the year,
-distance and time by sport, month by month, highlights and a side-by-side table.
+distance and time by sport, month by month, highlights and a side-by-side table,
+plus personal records, a year goal with a forecast, and a searchable activity log.
 
 It's a static React site with no backend. Files are read in the browser tab and
 **kept in memory only**: nothing is uploaded or saved, and reloading the page
@@ -10,8 +11,9 @@ clears everything.
 
 ## What you get
 
-Two views, switched with the pills at the top. A sport filter (or all sports)
-and a measure (distance, time or number of activities) apply to both.
+Four views, switched with the pills at the top. A sport filter (or all sports)
+applies to all of them, and a measure (distance, time or number of activities)
+to the dashboard, the comparison and the period records.
 
 **Dashboard**, one year at a time (or all time), picked from the year strip:
 
@@ -29,6 +31,13 @@ and a measure (distance, time or number of activities) apply to both.
 - **Sports panel**: a card per sport (or per activity type when one sport is
   selected) with its total, the change from last year and its share of your
   time, plus a weekly-rhythm gauge (activities per week vs last year)
+- **Year forecast and goal** (for the year in progress): where the year will
+  end at your average so far, compared with last year. Set a goal for the
+  current sport filter and measure (or pick a suggestion: match last year,
+  last year + 10%, the forecast) to get a progress bar, how far ahead of or
+  behind a straight-line schedule you are, what each remaining week needs, and
+  a chart of your running total against the goal pace. Goals are kept in
+  memory like the data.
 - Month-by-month stacked chart (with a table view) and highlights: longest
   run, ride, swim and hike, biggest climb, most active month, favourite weekday
 
@@ -40,6 +49,28 @@ and a measure (distance, time or number of activities) apply to both.
   elevation, active days, longest streak, each sport), with the change from the
   year before. While the current year is still running, every year is counted
   from Jan 1 to the same date; "Full years" switches that off.
+
+**Records**, all time, with the best of each year (up to four) under every card
+and a "New in <year>" tag when the latest year set it:
+
+- **Best efforts**: 5K, 10K, half marathon and marathon for running; 40 km,
+  100 km and 100 miles for cycling; 1,000 m, 1,500 m and 3.8 km for swimming.
+  Garmin's summary exports have no splits, so each one is the fastest average
+  pace over a whole outdoor activity at least that long, given as a time for
+  exactly that distance (a 10.4 km run at 4:30 /km counts as a 45:00 10K and a
+  22:30 5K). Treadmill, trainer and virtual activities, and impossibly fast
+  averages, are left out.
+- **Longest and biggest** per sport: longest by distance and by time, biggest
+  climb
+- **Biggest day, week, month and year** by the chosen measure, the longest
+  daily streak and the longest weekly streak
+- **Eddington number** per distance sport (not swimming): the biggest E for
+  which you've covered at least E km (or mi) on E days, what the next step
+  takes, and each year's number
+
+**Activities**: every activity of the chosen year (or all years) in a table you
+can sort by any column and search by title or activity type, with totals for
+what's shown. Pace is shown the way each sport reads it (/km, /100 m, km/h).
 
 Also: km/mi toggle, light and dark mode, works on phones.
 
@@ -83,7 +114,7 @@ The build uses relative paths, so `dist/` can be hosted anywhere static
 index.html                   Vite entry
 src/main.jsx                 React root
 src/App.jsx                  state (in memory), importing files, page layout
-src/components/              UI: header, dashboard and compare views, charts, cards
+src/components/              UI: header, the four views, charts, cards, goal card
 src/hooks/                   element width (for charts), page-wide file drop
 src/lib/garmin.js            Garmin CSV / JSON parsing into one activity shape
 src/lib/csv.js               CSV parser
@@ -92,6 +123,8 @@ src/lib/stats.js             totals, per sport / month / year, running totals
 src/lib/measures.js          distance / time / count values and chart scales
 src/lib/format.js            number, distance and duration formatting
 src/lib/insights.js          the plain-language sentences on the insight card
+src/lib/records.js           best efforts, longest/biggest, period records, Eddington
+src/lib/goals.js             year forecast and goal progress
 src/styles.css               styles and colour tokens (light and dark)
 public/samples/              made-up sample data in Garmin CSV format
 scripts/make-sample.mjs      sample-data generator

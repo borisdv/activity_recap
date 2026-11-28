@@ -91,3 +91,30 @@ export function formatMonthDay(md) {
   const [m, d] = md.split('-').map(Number);
   return `${MONTHS_SHORT[m - 1]} ${d}`;
 }
+
+/** Race-clock time: '21:48', '1:42:05'. */
+export function formatClock(seconds) {
+  const total = Math.round(seconds ?? 0);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+// How each sport usually states its speed.
+const PACE_STYLE = { running: 'pace', walking: 'pace', swimming: 'swim' };
+
+/**
+ * Pace or speed in the way the sport usually reads it: '4:22 /km' for
+ * running and walking, '1:52 /100 m' for swimming, '27.4 km/h' for the rest.
+ * `secPerM` is seconds per metre; returns '' without one.
+ */
+export function formatPace(secPerM, units, category) {
+  if (!(secPerM > 0)) return '';
+  const imperial = units === 'imperial';
+  const style = PACE_STYLE[category] ?? 'speed';
+  if (style === 'swim') return `${formatClock(secPerM * (imperial ? 100 * YARD : 100))} /100 ${imperial ? 'yd' : 'm'}`;
+  if (style === 'pace') return `${formatClock(secPerM * (imperial ? MILE : 1000))} /${distanceUnit(units)}`;
+  const perHour = 3600 / secPerM / (imperial ? MILE : 1000);
+  return `${num(perHour, 1)} ${imperial ? 'mph' : 'km/h'}`;
+}

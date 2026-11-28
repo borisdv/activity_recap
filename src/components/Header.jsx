@@ -4,6 +4,8 @@ import { Segmented } from './ui.jsx';
 const VIEWS = [
   ['dashboard', 'Dashboard'],
   ['compare', 'Compare'],
+  ['records', 'Records'],
+  ['activities', 'Activities'],
 ];
 
 export default function Header({ view, onView, units, onUnits, hasData, onAdd, onClear }) {

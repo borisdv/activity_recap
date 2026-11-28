@@ -1,13 +1,16 @@
 import { useMemo } from 'react';
 import * as stats from '../lib/stats.js';
+import { categoryById } from '../lib/categories.js';
 import * as fmt from '../lib/format.js';
 import { buildInsight } from '../lib/insights.js';
 import YearRing from './YearRing.jsx';
 import SportsPanel, { splitUnit } from './SportsPanel.jsx';
 import MonthlyChart from './MonthlyChart.jsx';
 import Highlights from './Highlights.jsx';
+import GoalCard from './GoalCard.jsx';
+import YearStrip from './YearStrip.jsx';
 import { DotMatrix, Sparkline, TickBars, WeekdayCircles } from './minis.jsx';
-import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Clock, Mountain, Pulse, Route, Sparkle } from './icons.jsx';
+import { ArrowUpRight, Calendar, Clock, Mountain, Pulse, Route, Sparkle } from './icons.jsx';
 import { Delta } from './ui.jsx';
 
 const EVEREST_M = 8849;
@@ -28,7 +31,7 @@ function spanDays(first, last) {
   return Math.round((Date.parse(last) - Date.parse(first)) / 86_400_000) + 1;
 }
 
-export default function DashboardView({ activities, years, year, onYear, dataEnd, sport, units, measure, filterBar, onCompare }) {
+export default function DashboardView({ activities, years, year, onYear, dataEnd, sport, units, measure, filterBar, onCompare, goals, onGoal }) {
   const list = useMemo(() => stats.forYear(activities, year), [activities, year]);
   const cmp = useMemo(() => stats.comparisonFor(activities, year, dataEnd), [activities, year, dataEnd]);
   const s = useMemo(() => stats.summarize(list), [list]);
@@ -87,12 +90,32 @@ export default function DashboardView({ activities, years, year, onYear, dataEnd
         units={units}
         measure={measure}
         onCompare={onCompare}
+        goalCard={
+          !isAll && year === Number(dataEnd.slice(0, 4)) && stats.partialYearCutoff(dataEnd) ? (
+            <GoalCard
+              list={list}
+              prevList={stats.forYear(activities, year - 1)}
+              year={year}
+              dataEnd={dataEnd}
+              measure={measure}
+              units={units}
+              sportLabel={sport === 'all' ? null : categoryById(sport).label}
+              goal={goals[goalKey(year, sport, measure)] ?? null}
+              onGoal={(value) => onGoal(goalKey(year, sport, measure), value)}
+            />
+          ) : null
+        }
       />
     </>
   );
 }
 
-function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, sport, units, measure, onCompare }) {
+/** Goals are per year, sport filter and measure. */
+export function goalKey(year, sport, measure) {
+  return `${year}|${sport}|${measure}`;
+}
+
+function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, sport, units, measure, onCompare, goalCard }) {
   const isAll = year === 'all';
   const vs = cmp ? String(cmp.year) : null;
 
@@ -277,59 +300,13 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
         </div>
       </div>
 
+      {goalCard}
+
       <SportsPanel list={list} cmp={cmp} sport={sport} units={units} rhythm={rhythm} year={year} />
 
       <MonthlyChart title={isAll ? 'Year by year' : 'Month by month'} columns={columns} measure={measure} units={units} />
 
       <Highlights list={list} year={year} units={units} />
     </>
-  );
-}
-
-/** Year picker styled like a date strip: arrows, years with activity dots, and All. */
-function YearStrip({ years, year, onYear, activities }) {
-  const asc = [...years].sort((a, b) => a - b);
-  const counts = new Map(asc.map((y) => [y, 0]));
-  for (const a of activities) counts.set(a.year, (counts.get(a.year) ?? 0) + 1);
-  const max = Math.max(1, ...counts.values());
-  const items = [...asc, 'all'];
-  const index = items.indexOf(year);
-  const go = (d) => {
-    const next = items[index + d];
-    if (next !== undefined) onYear(next);
-  };
-
-  return (
-    <nav className="year-strip" aria-label="Year">
-      <button type="button" className="strip-arrow" aria-label="Previous year" disabled={index <= 0} onClick={() => go(-1)}>
-        <ChevronLeft size={16} />
-      </button>
-      <div className="strip-items">
-        {items.map((y) => {
-          const count = y === 'all' ? activities.length : counts.get(y) ?? 0;
-          const dots = y === 'all' ? 0 : Math.max(count ? 1 : 0, Math.round((count / max) * 3));
-          return (
-            <button key={y} type="button" className="strip-item" aria-pressed={year === y} onClick={() => onYear(y)}>
-              <span className="strip-num">
-                {y === 'all' ? 'All' : y}
-                {dots > 0 && (
-                  <span className="strip-dots" aria-hidden="true">
-                    {Array.from({ length: dots }, (_, i) => (
-                      <i key={i} />
-                    ))}
-                  </span>
-                )}
-              </span>
-              <span className="strip-sub">
-                {fmt.formatNumber(count)} {count === 1 ? 'activity' : 'activities'}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <button type="button" className="strip-arrow" aria-label="Next year" disabled={index >= items.length - 1} onClick={() => go(1)}>
-        <ChevronRight size={16} />
-      </button>
-    </nav>
   );
 }

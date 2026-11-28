@@ -9,6 +9,8 @@ import ImportScreen from './components/ImportScreen.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import DashboardView from './components/DashboardView.jsx';
 import CompareView from './components/CompareView.jsx';
+import RecordsView from './components/RecordsView.jsx';
+import ActivitiesView from './components/ActivitiesView.jsx';
 
 const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/sample-activities.csv`;
 
@@ -22,6 +24,7 @@ export default function App() {
   const [measure, setMeasure] = useState('distance');
   const [year, setYear] = useState(null);
   const [view, setView] = useState('dashboard');
+  const [goals, setGoals] = useState({}); // goalKey -> canonical target; in memory like the data
   const [status, setStatus] = useState(null); // { kind: 'info' | 'error', lines: string[] }
   const [loading, setLoading] = useState(false);
   const fileInput = useRef(null);
@@ -98,6 +101,7 @@ export default function App() {
     setSport('all');
     setYear(null);
     setView('dashboard');
+    setGoals({});
     setStatus(null);
   }
 
@@ -120,7 +124,7 @@ export default function App() {
   const activeMeasure = measure === 'distance' && !hasDistance ? 'time' : measure;
   const activeYear = year === 'all' || years.includes(year) ? year : years[0];
 
-  const filterBar = (
+  const filterBarFor = (showMeasure) => (
     <FilterBar
       sports={sports}
       sport={activeSport}
@@ -128,8 +132,19 @@ export default function App() {
       measure={activeMeasure}
       onMeasure={setMeasure}
       distanceDisabled={!hasDistance}
+      showMeasure={showMeasure}
     />
   );
+  const filterBar = filterBarFor(true);
+
+  function setGoal(key, value) {
+    setGoals((g) => {
+      const next = { ...g };
+      if (value > 0) next[key] = value;
+      else delete next[key];
+      return next;
+    });
+  }
 
   return (
     <>
@@ -181,6 +196,17 @@ export default function App() {
             onSample={loadSample}
             loading={loading}
           />
+        ) : view === 'records' ? (
+          <RecordsView filterBar={filterBar} activities={filtered} years={years} measure={activeMeasure} units={units} />
+        ) : view === 'activities' ? (
+          <ActivitiesView
+            filterBar={filterBarFor(false)}
+            activities={filtered}
+            years={years}
+            year={activeYear}
+            onYear={setYear}
+            units={units}
+          />
         ) : view === 'compare' ? (
           <CompareView
             filterBar={filterBar}
@@ -209,6 +235,8 @@ export default function App() {
             measure={activeMeasure}
             units={units}
             onCompare={openCompare}
+            goals={goals}
+            onGoal={setGoal}
           />
         )}
       </main>

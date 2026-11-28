@@ -2,7 +2,7 @@ import * as stats from '../lib/stats.js';
 import * as fmt from '../lib/format.js';
 import { Calendar, Clock, Mountain, Route, Sparkle } from './icons.jsx';
 
-const LONGEST_LABEL = {
+export const LONGEST_LABEL = {
   running: 'Longest run',
   cycling: 'Longest ride',
   swimming: 'Longest swim',

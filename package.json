@@ -1,6 +1,6 @@
 {
   "name": "activity-recap",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A yearly recap and year-over-year comparison of Garmin activity exports. Static React site; data stays in memory.",
   "type": "module",

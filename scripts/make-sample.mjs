@@ -13,7 +13,7 @@ const END = Date.UTC(2026, 10, 22);
 const DAY = 86_400_000;
 
 // mulberry32
-let seed = 20231;
+let seed = 20239;
 function rand() {
   seed |= 0;
   seed = (seed + 0x6d2b79f5) | 0;
@@ -56,24 +56,36 @@ function add(day, hour, a) {
   ]);
 }
 
-function run(kind, km) {
-  const pace = between(285, 350); // s/km
-  const types = { road: 'Running', trail: 'Trail Running', treadmill: 'Treadmill Running' };
-  const titles = {
+// Seconds per km for an easy effort over `km`: longer runs are slower, and
+// pace improves a little with form.
+function easyPace(km, form) {
+  return (between(300, 335) + (km - 10) * 2.5) * (1.1 - 0.1 * form);
+}
+
+function run(kind, km, form = 1) {
+  const title = {
     road: pick(['Riverton Running', 'Riverton Running', 'Morning Run', 'Tempo Run', 'Easy Run']),
     trail: pick(['Ridge Trail Run', 'Forest Loop', 'Pine Hill Trail Running']),
     treadmill: 'Treadmill Running',
-  };
+  }[kind];
+  const pace = title === 'Tempo Run' ? easyPace(km, form) * between(0.86, 0.9) : easyPace(km, form);
+  const types = { road: 'Running', trail: 'Trail Running', treadmill: 'Treadmill Running' };
   const s = km * pace * (kind === 'trail' ? 1.2 : 1);
   return {
     type: types[kind],
-    title: titles[kind],
+    title,
     distance: km.toFixed(2),
     seconds: s,
     calories: km * between(60, 72),
     hr: between(140, 158),
     ascent: kind === 'treadmill' ? null : kind === 'trail' ? km * between(25, 55) : km * between(2, 12),
   };
+}
+
+// A race: GPS reads a little long, and the pace is well under easy pace.
+function race(title, km, form) {
+  const measured = km * between(1.0, 1.02);
+  return { ...run('road', measured, form), title, seconds: measured * easyPace(km, form) * between(0.8, 0.84), hr: between(165, 175) };
 }
 
 function ride(kind, km) {
@@ -161,7 +173,7 @@ for (let day = START; day <= END; day += DAY) {
       if (chance(p(0.6))) add(day, 18, timed('Strength Training', 'Strength', between(35, 55), between(5, 7), between(100, 120)));
       break;
     case 2:
-      if (chance(p(0.8))) add(day, 7, winter && chance(0.4) ? run('treadmill', between(6, 9) * form) : run('road', between(6, 10) * form));
+      if (chance(p(0.8))) add(day, 7, winter && chance(0.4) ? run('treadmill', between(6, 9) * form, form) : run('road', between(6, 10) * form, form));
       if (summer && chance(0.35)) add(day, 8, ride('commute', between(11, 16)));
       break;
     case 3:
@@ -169,7 +181,7 @@ for (let day = START; day <= END; day += DAY) {
       else if (chance(p(0.55))) add(day, 19, swim(Math.round((between(1500, 2800) * form) / 50) * 50));
       break;
     case 4:
-      if (chance(p(0.75))) add(day, 7, run('road', between(7, 11) * form));
+      if (chance(p(0.75))) add(day, 7, run('road', between(7, 11) * form, form));
       if (summer && chance(0.35)) add(day, 8, ride('commute', between(11, 16)));
       if (winter && chance(0.35)) add(day, 19, ride('indoor', between(25, 40) * form));
       break;
@@ -178,6 +190,7 @@ for (let day = START; day <= END; day += DAY) {
       if (chance(0.12)) add(day, 18, walk(between(3, 7)));
       break;
     case 6:
+      if (!winter && chance(0.1)) add(day, 9, race('Riverton parkrun', 5, form));
       if (winter && chance(0.3)) {
         add(day, 9, {
           type: 'Resort Skiing/Snowboarding',
@@ -196,13 +209,17 @@ for (let day = START; day <= END; day += DAY) {
       break;
     case 0:
       if (summer && chance(0.22)) add(day, 9, hike(between(8, 18)));
-      else if (chance(p(0.8))) add(day, 9, run(chance(0.25) ? 'trail' : 'road', between(12, 21) * form * (month === 10 && chance(0.2) ? 1.6 : 1)));
+      else if (chance(p(0.8))) add(day, 9, run(chance(0.25) ? 'trail' : 'road', between(12, 21) * form * (month === 10 && chance(0.2) ? 1.6 : 1), form));
       if (chance(0.15)) add(day, 17, walk(between(3, 8)));
       break;
   }
 }
 
-// A couple of standout days so the highlights have something to say.
+// A couple of standout days so the highlights and records have something to say.
+for (const y of [2023, 2024, 2025, 2026]) {
+  add(Date.UTC(y, 3, 20 + (y % 7)), 9, race('Spring 10K', 10, FORM[y]));
+  if (y !== 2025) add(Date.UTC(y, 8, 14 + (y % 5)), 9, race('Riverton Half Marathon', 21.1, FORM[y]));
+}
 add(Date.UTC(2025, 9, 12), 8, { ...run('road', 42.2), title: 'Riverton Marathon', seconds: 42.2 * 300 });
 add(Date.UTC(2026, 5, 20), 6, { ...ride('road', 205), title: 'Midsummer Century', seconds: (205 / 27.5) * 3600, ascent: 2350 });
 add(Date.UTC(2026, 7, 2), 7, { ...hike(24), title: 'Twin Peaks Traverse', ascent: 1850 });
