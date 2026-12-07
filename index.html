@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Activity Recap — your year in motion</title>
+  <meta name="description" content="A Wrapped-style story of your training year, built from your Strava or Garmin export. Runs entirely in your browser.">
+  <meta name="theme-color" content="#0b0b0b">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏅</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="landing" class="landing">
+    <div class="landing-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="landing-inner">
+      <p class="eyebrow">Activity Recap</p>
+      <h1>Your year<br>in motion.</h1>
+      <p class="lede">A Wrapped-style story of your training year — totals, streaks, your top sport, your rhythm and your activity personality.
+        Everything happens in your browser; your data never leaves this device.</p>
+
+      <label id="dropzone" class="dropzone" tabindex="0">
+        <input type="file" id="file-input" multiple accept=".zip,.csv,.gpx,.tcx,.gz">
+        <span class="dz-icon" aria-hidden="true">⬆</span>
+        <span class="dz-title">Drop your export here, or click to choose</span>
+        <span class="dz-sub">Strava export <b>.zip</b> or <b>activities.csv</b> · Garmin Connect CSV · <b>.gpx</b> / <b>.tcx</b> files</span>
+      </label>
+
+      <div class="row">
+        <button type="button" id="demo-btn" class="link-btn">No export handy? Try the demo →</button>
+        <div class="units" role="group" aria-label="Units">
+          <button type="button" data-units="metric">km</button>
+          <button type="button" data-units="imperial">mi</button>
+        </div>
+      </div>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+
+      <div id="setup" class="setup" hidden>
+        <p class="setup-label">Pick a year</p>
+        <div id="years" class="years"></div>
+        <button type="button" id="play-btn" class="btn primary big-btn">Play my recap</button>
+      </div>
+
+      <details class="howto">
+        <summary>How do I get my data?</summary>
+        <div class="howto-body">
+          <h3>Strava</h3>
+          <ol>
+            <li>On strava.com go to <b>Settings → My Account → Download or Delete Your Account</b>.</li>
+            <li>Click <b>Request your archive</b>. Strava emails you a download link (usually within a few hours).</li>
+            <li>Drop the downloaded <b>.zip</b> here as-is — or unzip it and drop just <b>activities.csv</b>.</li>
+          </ol>
+          <h3>Garmin Connect</h3>
+          <ol>
+            <li>Open <b>Activities → All Activities</b> on connect.garmin.com and scroll until the whole year is loaded.</li>
+            <li>Click <b>Export CSV</b> and drop the file here. Set the km/mi toggle to match your Garmin units first.</li>
+          </ol>
+          <h3>Anything else</h3>
+          <p>Select any number of <b>.gpx</b> or <b>.tcx</b> files (gzipped is fine) from your watch or app.</p>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <section id="story" class="story" hidden aria-label="Your recap">
+    <div class="story-frame" tabindex="-1">
+      <div class="progress" aria-hidden="true"></div>
+      <div class="story-controls">
+        <button type="button" class="icon-btn" data-action="pause" aria-label="Pause" aria-pressed="false">
+          <svg viewBox="0 0 24 24" class="i-pause" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          <svg viewBox="0 0 24 24" class="i-play" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        </button>
+        <button type="button" class="icon-btn" data-action="exit" aria-label="Close recap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+        </button>
+      </div>
+      <div class="slides"></div>
+      <div class="paused-badge" aria-hidden="true">Paused</div>
+    </div>
+  </section>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/sports.js"></script>
+  <script src="js/parsers.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/slides.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
