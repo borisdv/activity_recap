@@ -28,7 +28,8 @@ export default function ImportScreen({ csvUnits, onCsvUnits, onFiles, onSample, 
           {loading ? 'Reading…' : 'Choose files'} <span className="muted">or drag them here</span>
         </span>
         <span className="muted small">
-          <code>Activities.csv</code> or <code>*_summarizedActivities.json</code>, as many as you like
+          <code>Activities.csv</code> (English, Slovak or Czech) or <code>*_summarizedActivities.json</code>, as
+          many as you like
         </span>
       </label>
 

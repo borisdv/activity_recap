@@ -118,6 +118,13 @@ test/                        unit tests
 
 ## Notes and limitations
 
+- The activities CSV is read in English, Slovak and Czech: column names
+  ("Typ aktivity", "Dátum"/"Datum", "Vzdialenosť"/"Vzdálenost", "Čas jazdy", …)
+  and activity names ("Beh"/"Běh", "Bicyklovanie", "Chôdza"/"Chůze",
+  "Posilňovanie", …) are matched with accents ignored. Activity names stay as
+  exported. The Slovak version is tested against a real export; the Czech
+  column names follow Garmin's Czech wording, with looser matching as a
+  fallback.
 - Garmin's CSV has no unit column, so you have to say whether your account uses
   metric or statute units. Swims are read in pool units (m or yd).
 - In the account data export, distances are in centimetres, times in

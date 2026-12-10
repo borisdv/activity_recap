@@ -13,7 +13,7 @@
 //   - Activity lists from the Garmin Connect API (e.g. the python `garminconnect` lib)
 
 import { parseCsv } from './csv.js';
-import { categorize, labelFromTypeKey, normalizeTypeKey } from './categories.js';
+import { categorize, normalizeTypeKey, stripAccents, typeLabel } from './categories.js';
 
 const KM = 1000;
 const MILE = 1609.344;
@@ -82,9 +82,9 @@ function makeActivity({ title, type, start, distanceM, durationS, movingS, eleva
   return {
     // Same start minute + same category = same activity, whatever file it came from.
     id: `${start.slice(0, 16)}|${category}`,
-    title: title?.trim() || labelFromTypeKey(typeKey),
+    title: title?.trim() || typeLabel(type),
     typeKey,
-    typeLabel: labelFromTypeKey(typeKey),
+    typeLabel: typeLabel(type),
     category,
     start,
     date: start.slice(0, 10),
@@ -102,19 +102,51 @@ function makeActivity({ title, type, start, distanceM, durationS, movingS, eleva
 
 // ---------------------------------------------------------------- CSV
 
+// Column names as Garmin Connect exports them in English, Slovak and Czech,
+// compared without accents and in lower case. `match` catches wording that
+// differs slightly between language versions.
 const CSV_COLUMNS = {
-  type: ['activity type'],
-  date: ['date'],
-  title: ['title'],
-  distance: ['distance'],
-  calories: ['calories'],
-  time: ['time'],
-  moving: ['moving time'],
-  elapsed: ['elapsed time'],
-  avgHr: ['avg hr', 'average heart rate'],
-  maxHr: ['max hr', 'maximum heart rate'],
-  ascent: ['total ascent', 'elev gain'],
+  type: { names: ['activity type', 'typ aktivity'] },
+  date: { names: ['date', 'datum'] },
+  title: { names: ['title', 'nazov', 'nazev'] },
+  distance: { names: ['distance', 'vzdialenost', 'vzdalenost'] },
+  calories: { names: ['calories', 'kalorie'] },
+  time: { names: ['time', 'cas'] },
+  moving: { names: ['moving time', 'cas jazdy', 'cas pohybu', 'doba pohybu', 'cas v pohybe', 'cas jizdy'] },
+  elapsed: { names: ['elapsed time', 'uplynuty cas', 'uplynuly cas'] },
+  avgHr: {
+    names: ['avg hr', 'average heart rate', 'priemerny tep', 'prumerny tep', 'prumerna tepova frekvence', 'prumerna srdecni frekvence'],
+    match: /^(priem|prum)[a-z]*\.? .*\b(tep|tf|srdc)/,
+  },
+  maxHr: {
+    names: ['max hr', 'maximum heart rate', 'maximalny srdcovy tep', 'maximalny tep', 'maximalni tep', 'maximalni tepova frekvence', 'maximalni srdecni frekvence'],
+    match: /^max[a-z]*\.? .*\b(tep|tf|srdc)/,
+  },
+  ascent: {
+    names: ['total ascent', 'elev gain', 'celkove stupanie', 'celkove stoupani', 'celkovy vystup'],
+    match: /^celkov[a-z]* (stup|stoup|vystup)/,
+  },
 };
+
+export function normalizeHeader(name) {
+  return stripAccents(name)
+    .toLowerCase()
+    .replace(/[®™]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Column index per field: an exact name first, then the looser pattern. */
+export function mapColumns(headerRow) {
+  const header = headerRow.map(normalizeHeader);
+  const col = {};
+  for (const [key, { names, match }] of Object.entries(CSV_COLUMNS)) {
+    let i = header.findIndex((h) => names.includes(h));
+    if (i < 0 && match) i = header.findIndex((h) => match.test(h));
+    col[key] = i;
+  }
+  return col;
+}
 
 /**
  * @param {string} text  CSV file contents
@@ -124,14 +156,10 @@ export function parseGarminCsv(text, { units = 'metric' } = {}) {
   const rows = parseCsv(text);
   if (rows.length === 0) throw new Error('The CSV file is empty.');
 
-  const header = rows[0].map((h) => h.trim().toLowerCase());
-  const col = {};
-  for (const [key, names] of Object.entries(CSV_COLUMNS)) {
-    col[key] = header.findIndex((h) => names.includes(h));
-  }
+  const col = mapColumns(rows[0]);
   if (col.type < 0 || col.date < 0) {
     throw new Error(
-      "This doesn't look like a Garmin Connect activities CSV (no \"Activity Type\" or \"Date\" column).",
+      "This doesn't look like a Garmin Connect activities CSV (no \"Activity Type\"/\"Typ aktivity\" or \"Date\"/\"Dátum\" column).",
     );
   }
 

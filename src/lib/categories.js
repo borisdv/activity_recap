@@ -21,24 +21,30 @@ export function categoryById(id) {
   return BY_ID.get(id) ?? BY_ID.get('other');
 }
 
-// Order matters: the first matching rule wins. Indoor rowing is gym work,
-// so the fitness rule runs before the paddling/rowing one.
+// Order matters: the first matching rule wins. Keys have accents removed, so
+// Slovak and Czech names match too ("Beh"/"Běh" -> beh, "Chôdza" -> chodza).
+// Indoor rowing is gym work, so the fitness rule runs before the rowing one,
+// and "jog" is spelled out as "jogg" so that "joga" (yoga) stays in fitness.
 const RULES = [
-  ['swimming', /swim/],
-  ['running', /run|jog/],
-  ['cycling', /cycl|bik|ride|spin/],
-  ['walking', /walk|hik|trek|mountaineer/],
-  ['winter', /ski|snowboard|snowshoe|skat/],
+  ['swimming', /swim|plav/],
+  ['running', /run|jogg|beh/],
+  ['cycling', /cycl|bik|ride|spin|cykl|bicyk|na_kole/],
+  ['walking', /walk|hik|trek|mountaineer|chodz|chuz|turist|prechadz|prochaz/],
+  ['winter', /ski|snowboard|snowshoe|skat|lyz|snezn|korcul|brusl/],
   [
     'fitness',
-    /strength|hiit|cardio|elliptical|stair|yoga|pilates|fitness|breath|floor_climb|indoor_row|boxing|crossfit|jump_rope|training|workout|gym|barre|mobility/,
+    /strength|hiit|cardio|kardio|elliptical|elipt|stair|schod|yoga|joga|pilates|fitness|breath|dych|floor_climb|indoor_row|boxing|crossfit|jump_rope|training|trening|trenink|workout|gym|barre|mobility|posil|silov|cvic|strec|trenaz/,
   ],
-  ['water', /row|kayak|paddl|canoe|sail|surf|raft/],
+  ['water', /row|kayak|kajak|paddl|canoe|kanoe|sail|surf|raft|vesl|placht/],
 ];
 
-/** "Trail Running" / "trail_running_v2" -> "trail_running" */
+export function stripAccents(text) {
+  return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/** "Trail Running" / "trail_running_v2" / "Trailový beh" -> "trail_running" / "trailovy_beh" */
 export function normalizeTypeKey(type) {
-  return String(type ?? '')
+  return stripAccents(type)
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '_')
@@ -54,6 +60,13 @@ export function labelFromTypeKey(key) {
     .filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join(' ');
+}
+
+/** Keeps a readable label as exported ("Virtuálna cyklistika", "HIIT"); turns API keys into words. */
+export function typeLabel(type) {
+  const t = String(type ?? '').trim();
+  if (t && !t.includes('_') && t !== t.toLowerCase()) return t;
+  return labelFromTypeKey(normalizeTypeKey(t));
 }
 
 export function categorize(type) {
