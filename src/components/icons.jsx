@@ -104,3 +104,22 @@ export function Logo({ size = 22 }) {
     </svg>
   );
 }
+
+export const Play = (p) => (
+  <Icon {...p} fill="currentColor" stroke="none">
+    <path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z" />
+  </Icon>
+);
+
+export const Pause = (p) => (
+  <Icon {...p} fill="currentColor" stroke="none">
+    <rect x="6" y="5" width="4" height="14" rx="1" />
+    <rect x="14" y="5" width="4" height="14" rx="1" />
+  </Icon>
+);
+
+export const Close = (p) => (
+  <Icon {...p} strokeWidth="2.2">
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);

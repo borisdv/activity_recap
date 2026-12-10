@@ -32,6 +32,21 @@ and a measure (distance, time or number of activities) apply to both.
 - Month-by-month stacked chart (with a table view) and highlights: longest
   run, ride, swim and hike, biggest climb, most active month, favourite weekday
 
+**Year story**: the "Play your 2026 story" button on the Dashboard opens a
+Wrapped-style, tap-through story of the year (all sports):
+
+- Totals with comparisons (full days, films, marathons, trips around the Earth,
+  Everests or Eiffel Towers) and an estimated heartbeat count when heart-rate
+  data is there
+- Top sport, peak month, a calendar heatmap of every day, your weekday and
+  start-time rhythm, longest streak, five longest efforts and biggest climb
+- This year against last year (on the same dates while the year is running)
+- A playful activity personality (The Early Bird, The Mountain Goat, The
+  Metronome, …)
+- A summary card you can save as a 1080×1920 image, or share from your phone
+- Tap the right side or press → for the next slide, the left side or ← to go
+  back; press and hold or Space to pause; Esc closes it
+
 **Compare**, all years at once:
 
 - Running-total chart: one line per year (up to the 4 most recent), so you can
@@ -92,6 +107,9 @@ src/lib/stats.js             totals, per sport / month / year, running totals
 src/lib/measures.js          distance / time / count values and chart scales
 src/lib/format.js            number, distance and duration formatting
 src/lib/insights.js          the plain-language sentences on the insight card
+src/lib/story.js             numbers and personality for the year story
+src/lib/shareImage.js        the story's 1080x1920 share image (canvas)
+src/components/story/        the story player, slides and their styles
 src/styles.css               styles and colour tokens (light and dark)
 public/samples/              made-up sample data in Garmin CSV format
 scripts/make-sample.mjs      sample-data generator

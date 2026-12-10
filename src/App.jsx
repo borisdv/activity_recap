@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { mergeActivities, parseExportFile } from './lib/garmin.js';
 import { categoryById } from './lib/categories.js';
 import * as stats from './lib/stats.js';
@@ -9,6 +9,8 @@ import ImportScreen from './components/ImportScreen.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import DashboardView from './components/DashboardView.jsx';
 import CompareView from './components/CompareView.jsx';
+
+const StoryPlayer = lazy(() => import('./components/story/StoryPlayer.jsx'));
 
 const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/sample-activities.csv`;
 
@@ -22,6 +24,7 @@ export default function App() {
   const [measure, setMeasure] = useState('distance');
   const [year, setYear] = useState(null);
   const [view, setView] = useState('dashboard');
+  const [storyYear, setStoryYear] = useState(null);
   const [status, setStatus] = useState(null); // { kind: 'info' | 'error', lines: string[] }
   const [loading, setLoading] = useState(false);
   const fileInput = useRef(null);
@@ -209,6 +212,7 @@ export default function App() {
             measure={activeMeasure}
             units={units}
             onCompare={openCompare}
+            onPlayStory={setStoryYear}
           />
         )}
       </main>
@@ -216,6 +220,17 @@ export default function App() {
         Not affiliated with Garmin. Your files are read in this browser tab and never uploaded; reloading the page
         clears them.
       </footer>
+      {storyYear != null && hasData && (
+        <Suspense fallback={null}>
+          <StoryPlayer
+            activities={activities}
+            year={storyYear}
+            dataEnd={dataEnd}
+            units={units}
+            onClose={() => setStoryYear(null)}
+          />
+        </Suspense>
+      )}
       {dragging && (
         <div className="drop-overlay" aria-hidden="true">
           <span>Drop your Garmin export to add it</span>

@@ -7,7 +7,7 @@ import SportsPanel, { splitUnit } from './SportsPanel.jsx';
 import MonthlyChart from './MonthlyChart.jsx';
 import Highlights from './Highlights.jsx';
 import { DotMatrix, Sparkline, TickBars, WeekdayCircles } from './minis.jsx';
-import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Clock, Mountain, Pulse, Route, Sparkle } from './icons.jsx';
+import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Clock, Mountain, Play, Pulse, Route, Sparkle } from './icons.jsx';
 import { Delta } from './ui.jsx';
 
 const EVEREST_M = 8849;
@@ -28,13 +28,14 @@ function spanDays(first, last) {
   return Math.round((Date.parse(last) - Date.parse(first)) / 86_400_000) + 1;
 }
 
-export default function DashboardView({ activities, years, year, onYear, dataEnd, sport, units, measure, filterBar, onCompare }) {
+export default function DashboardView({ activities, years, year, onYear, dataEnd, sport, units, measure, filterBar, onCompare, onPlayStory }) {
   const list = useMemo(() => stats.forYear(activities, year), [activities, year]);
   const cmp = useMemo(() => stats.comparisonFor(activities, year, dataEnd), [activities, year, dataEnd]);
   const s = useMemo(() => stats.summarize(list), [list]);
   const p = useMemo(() => (cmp ? stats.summarize(cmp.activities) : null), [cmp]);
 
   const isAll = year === 'all';
+  const storyYear = isAll ? years[0] : year;
   const days = isAll ? (s.firstDate ? spanDays(s.firstDate, s.lastDate) : 1) : stats.daysCovered(year, dataEnd);
   const weeksCovered = Math.max(1, Math.ceil(days / 7));
   const partial = !isAll && days < 365;
@@ -53,6 +54,12 @@ export default function DashboardView({ activities, years, year, onYear, dataEnd
         <p className="page-sub">
           {greeting()}. {summary}
         </p>
+        <button type="button" className="story-cta" onClick={() => onPlayStory(storyYear)}>
+          <span className="story-cta-icon" aria-hidden="true">
+            <Play size={14} />
+          </span>
+          Play your {storyYear} story
+        </button>
       </div>
       <YearStrip years={years} year={year} onYear={onYear} activities={activities} />
     </div>

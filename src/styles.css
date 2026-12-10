@@ -731,6 +731,42 @@ button.link {
   font-size: 0.66rem;
 }
 
+/* the button that opens the year story */
+.story-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 6px 18px 6px 6px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  background:
+    linear-gradient(to top, rgb(18 28 48 / 0.25), transparent),
+    linear-gradient(110deg, #e8996f 0%, #c99490 35%, #7d97b8 70%, #4d6f98 100%);
+  box-shadow: 0 6px 18px rgb(77 111 152 / 0.28);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.story-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgb(77 111 152 / 0.34);
+}
+
+.story-cta-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+  color: #121316;
+  padding-left: 2px;
+}
+
 /* ------------------------------------------------------------ dashboard grid */
 
 .dash-grid {
