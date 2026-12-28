@@ -1,7 +1,10 @@
 // The year story, one slide at a time. Slides with nothing to say are skipped.
 
 import { useEffect, useState } from 'react';
+import { t } from '../../i18n/index.js';
 import * as fmt from '../../lib/format.js';
+import { dominant } from '../../lib/ring.js';
+import { Rich } from '../ui.jsx';
 import { BarChart, CalendarHeat, RankBars } from './charts.jsx';
 
 const FOOT = 0.3048;
@@ -46,35 +49,34 @@ function Mega({ d, value, decimals = 0, unit }) {
   );
 }
 
-const plural = (n, one, many = `${one}s`) => (n === 1 ? one : many);
-const pct = (v) => `${Math.round(v * 100)}%`;
+const pct = (v) => fmt.formatPercent(v);
+/** Dictionary text with **bold** parts. */
+const rich = (text) => <Rich text={text} as="b" />;
+const lines = ([first, second]) => (
+  <>
+    {first}
+    <br />
+    {second}
+  </>
+);
 
 function change(now, before) {
-  if (!before) return { text: 'new', up: true };
-  const ch = (now - before) / before;
-  return { text: `${ch >= 0 ? '+' : '−'}${Math.abs(Math.round(ch * 100))}%`, up: ch >= 0 };
+  if (!before) return { text: t.ui.isNew, up: true, arrow: '▲' };
+  const ratio = (now - before) / before;
+  const flat = Math.round(ratio * 100) === 0;
+  return { text: fmt.formatChange(ratio), up: ratio >= 0, arrow: flat ? '' : ratio > 0 ? '▲' : '▼' };
 }
-
-function hourLabel(h) {
-  if (h === 0) return '12 am';
-  if (h === 12) return '12 pm';
-  return h < 12 ? `${h} am` : `${h - 12} pm`;
-}
-
-const longDate = (date) => {
-  const [y, m, d] = date.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-};
 
 /**
  * @returns {{ id: string, theme: string, color?: string, dur: number, content: JSX.Element }[]}
  */
-export function buildSlides(s, units, actions) {
+export function buildSlides(s, units, actions, places) {
   const slides = [];
   const push = (id, theme, content, dur = 6500, color) => slides.push({ id, theme, content, dur, color });
   const imperial = units === 'imperial';
   const top = s.topSport;
   const sportColor = (category) => `var(--cat-${category})`;
+  const hour = (h) => t.format.hour(h);
 
   /* 1. Intro */
   push(
@@ -88,25 +90,13 @@ export function buildSlides(s, units, actions) {
         {s.year}
       </A>
       <A d={2} className="title">
-        {s.partial ? (
-          <>
-            Your year
-            <br />
-            so far.
-          </>
-        ) : (
-          <>
-            Your year
-            <br />
-            in motion.
-          </>
-        )}
+        {lines(s.partial ? t.story.titleSoFar : t.story.title)}
       </A>
       <A d={3} className="sub">
-        {s.partial ? "The year isn't over, but it's already a good story." : "Ready to relive it? Let's go."}
+        {s.partial ? t.story.introSoFar : t.story.intro}
       </A>
       <A d={5} className="hint">
-        Tap to continue →
+        {t.story.tap}
       </A>
       <div className="float-emoji" aria-hidden="true">
         {top ? top.cat.icon : '🏅'}
@@ -115,172 +105,129 @@ export function buildSlides(s, units, actions) {
     5500,
   );
 
+  /** The common "big number" slide: kicker, lead, number, noun, a comparison. */
+  const numberSlide = (id, theme, { kicker, lead, value, decimals = 0, after, sub, extra, color }) =>
+    push(
+      id,
+      theme,
+      <>
+        <A d={0} className="kicker">
+          {kicker}
+        </A>
+        <A d={1} className="lead">
+          {lead}
+        </A>
+        <Mega d={2} value={value} decimals={decimals} />
+        <A d={3} className="lead">
+          {after}
+        </A>
+        <A d={5} className="sub">
+          {sub}
+        </A>
+        {extra}
+      </>,
+      6500,
+      color,
+    );
+
   /* 2. Count */
-  push(
-    'count',
-    't-sport',
-    <>
-      <A d={0} className="kicker">
-        First things first
-      </A>
-      <A d={1} className="lead">
-        You showed up
-      </A>
-      <Mega d={2} value={s.count} />
-      <A d={3} className="lead">
-        {plural(s.count, 'time', 'times')}.
-      </A>
-      <A d={5} className="sub">
-        Across <b>{fmt.formatNumber(s.activeDays)}</b> different days: <b>{pct(s.activeDays / s.daysSoFar)}</b> of{' '}
-        {s.partial ? 'the year so far' : 'the year'}.
-      </A>
-    </>,
-    6500,
-    sportColor('running'),
-  );
+  numberSlide('count', 't-sport', {
+    kicker: t.story.countKicker,
+    lead: t.story.countLead,
+    value: s.count,
+    after: t.story.countAfter(fmt.nounFor(s.count, 'activity')),
+    sub: rich(t.story.countSub(fmt.formatNumber(s.activeDays), pct(s.activeDays / s.daysSoFar), s.partial)),
+    color: sportColor('running'),
+  });
 
   /* 3. Time */
   const hours = s.durationS / 3600;
+  const hourDigits = hours < 100 ? 1 : 0;
   const beats =
     s.heartbeatsCoverage >= 0.5 && s.heartbeats > 10_000
       ? Math.round(s.heartbeats / s.heartbeatsCoverage / 1000) * 1000
       : null;
-  push(
-    'time',
-    't-sport',
-    <>
-      <A d={0} className="kicker">
-        Time well spent
-      </A>
-      <A d={1} className="lead">
-        You spent
-      </A>
-      <Mega d={2} value={hours} decimals={hours < 100 ? 1 : 0} />
-      <A d={3} className="lead">
-        hours on the move.
-      </A>
-      <A d={5} className="sub">
-        That's <b>{fmt.formatNumber(s.compare.days, 1)} full days</b>, or about {fmt.formatNumber(Math.round(s.compare.movies))}{' '}
-        films back to back.
-        {beats && (
-          <>
-            {' '}
-            Your heart beat roughly <b>{fmt.formatNumber(beats)}</b> times along the way.
-          </>
-        )}
-      </A>
-    </>,
-    6500,
-    sportColor('swimming'),
-  );
+  numberSlide('time', 't-sport', {
+    kicker: t.story.timeKicker,
+    lead: t.story.timeLead,
+    value: hours,
+    decimals: hourDigits,
+    after: t.story.timeAfter(fmt.nounFor(hours, 'hour', hourDigits)),
+    sub: (
+      <>
+        {rich(t.story.timeSub(fmt.countOf(s.compare.days, 'day', 1), fmt.countOf(Math.round(s.compare.movies), 'film')))}
+        {beats && <> {rich(t.story.beats(fmt.formatNumber(beats)))}</>}
+      </>
+    ),
+    color: sportColor('swimming'),
+  });
 
   /* 4. Distance */
   if (s.distanceM > 1000) {
     const value = fmt.distanceValue(s.distanceM, units);
-    const earth =
-      s.compare.earth >= 1 ? (
+    const digits = value < 100 ? 1 : 0;
+    const { earth, marathons } = s.compare;
+    numberSlide('distance', 't-blue', {
+      kicker: t.story.distanceKicker,
+      lead: t.story.distanceLead,
+      value,
+      decimals: digits,
+      after: t.story.unitAfter(fmt.nounFor(value, imperial ? 'mile' : 'kilometre', digits)),
+      sub: (
         <>
-          You could have circled the Earth <b>{fmt.formatNumber(s.compare.earth, 1)}×</b>.
+          {rich(earth >= 1 ? t.story.earthLaps(fmt.formatNumber(earth, 1)) : t.story.earthShare(earth >= 0.01 ? pct(earth) : t.story.under1))}
+          {marathons >= 1 && <> {rich(t.story.marathons(fmt.countOf(marathons, 'marathon', marathons < 10 ? 1 : 0)))}</>}
         </>
-      ) : (
-        <>
-          That's <b>{s.compare.earth >= 0.01 ? pct(s.compare.earth) : 'under 1%'}</b> of the way around the Earth.
-        </>
-      );
-    push(
-      'distance',
-      't-blue',
-      <>
-        <A d={0} className="kicker">
-          The distance
-        </A>
-        <A d={1} className="lead">
-          You covered
-        </A>
-        <Mega d={2} value={value} decimals={value < 100 ? 1 : 0} />
-        <A d={3} className="lead">
-          {imperial ? 'miles.' : 'kilometres.'}
-        </A>
-        <A d={5} className="sub">
-          {earth}
-          {s.compare.marathons >= 1 && (
-            <>
-              {' '}
-              Or <b>{fmt.formatNumber(s.compare.marathons, s.compare.marathons < 10 ? 1 : 0)} marathons</b>, end to end.
-            </>
-          )}
-        </A>
-      </>,
-    );
+      ),
+    });
   }
 
   /* 5. Elevation */
   if (s.elevationGainM >= 200) {
-    push(
-      'elevation',
-      't-sport',
-      <>
-        <A d={0} className="kicker">
-          Up, up and up
-        </A>
-        <A d={1} className="lead">
-          You climbed
-        </A>
-        <Mega d={2} value={imperial ? s.elevationGainM / FOOT : s.elevationGainM} />
-        <A d={3} className="lead">
-          {imperial ? 'feet.' : 'metres.'}
-        </A>
-        <A d={5} className="sub">
-          {s.compare.everests >= 1 ? (
-            <>
-              That's <b>Mount Everest {fmt.formatNumber(s.compare.everests, 1)}×</b>, from sea level.
-            </>
-          ) : (
-            <>
-              That's <b>{fmt.formatNumber(s.compare.eiffels, s.compare.eiffels < 10 ? 1 : 0)} Eiffel Towers</b>, stacked.
-            </>
-          )}
-        </A>
-        <div className="mountain" aria-hidden="true" />
-      </>,
-      6500,
-      sportColor('walking'),
-    );
+    const value = Math.round(imperial ? s.elevationGainM / FOOT : s.elevationGainM);
+    const { everests, eiffels } = s.compare;
+    numberSlide('elevation', 't-sport', {
+      kicker: t.story.climbKicker,
+      lead: t.story.climbLead,
+      value,
+      after: t.story.unitAfter(fmt.nounFor(value, imperial ? 'foot' : 'metre')),
+      sub: rich(everests >= 1 ? t.story.everest(fmt.formatNumber(everests, 1)) : t.story.eiffel(fmt.countOf(eiffels, 'eiffel', eiffels < 10 ? 1 : 0))),
+      extra: <div className="mountain" aria-hidden="true" />,
+      color: sportColor('walking'),
+    });
   }
 
   /* 6. Top sport */
   if (top) {
+    const hoursText = (sec) => `${fmt.formatNumber(sec / 3600, sec < 36_000 ? 1 : 0)} h`;
     const rows = s.bySport.slice(0, 5).map((r) => ({
       key: r.category,
       icon: r.cat.icon,
       label: r.cat.label,
       value: r.durationS,
-      valueText: `${fmt.formatNumber(r.durationS / 3600, r.durationS < 36_000 ? 1 : 0)} h`,
+      valueText: hoursText(r.durationS),
       color: sportColor(r.category),
     }));
-    const rest = s.bySport.slice(5);
-    if (rest.length) {
-      const t = rest.reduce((acc, r) => acc + r.durationS, 0);
-      rows.push({ key: 'rest', icon: '✨', label: 'Everything else', value: t, valueText: `${fmt.formatNumber(t / 3600, 1)} h`, color: 'var(--cat-other)' });
-    }
-    const share = s.durationS ? top.durationS / s.durationS : 1;
+    const rest = s.bySport.slice(5).reduce((acc, r) => acc + r.durationS, 0);
+    if (rest) rows.push({ key: 'rest', icon: '✨', label: t.story.rest, value: rest, valueText: hoursText(rest), color: 'var(--cat-other)' });
+    const time = fmt.formatDuration(top.durationS);
+    const sessions = fmt.countOf(top.count, 'session');
     push(
       'sports',
       't-sport',
       <>
         <A d={0} className="kicker">
-          Your top sport
+          {t.story.sportKicker}
         </A>
         <A d={1} as="h2" className="big">
           <span aria-hidden="true">{top.cat.icon}</span> {top.cat.label}
         </A>
         <A d={2} className="sub">
-          <b>{fmt.formatDuration(top.durationS)}</b> over {fmt.formatNumber(top.count)} {plural(top.count, 'session')}
-          {rows.length > 1 ? `: ${pct(share)} of all your time.` : '. Loyal to the core.'}
+          {rich(rows.length > 1 ? t.story.sportSub(time, sessions, pct(s.durationS ? top.durationS / s.durationS : 1)) : t.story.sportLoyal(time, sessions))}
         </A>
         {rows.length > 1 && (
           <A d={4} as="figure" className="viz">
-            <figcaption>Hours by sport</figcaption>
+            <figcaption>{t.story.hoursBySport}</figcaption>
             <RankBars rows={rows} />
           </A>
         )}
@@ -297,22 +244,22 @@ export function buildSlides(s, units, actions) {
     't-ink',
     <>
       <A d={0} className="kicker">
-        Peak season
+        {t.story.monthKicker}
       </A>
       <A d={1} as="h2" className="big">
-        {bm.name}
+        {fmt.capitalize(bm.name)}
       </A>
       <A d={2} className="sub">
-        was your biggest month: <b>{fmt.formatDuration(bm.durationS)}</b> across {bm.count} {plural(bm.count, 'session')}.
+        {rich(t.story.monthSub(fmt.formatDuration(bm.durationS), fmt.countOf(bm.count, 'session')))}
       </A>
       <A d={3} as="figure" className="viz">
-        <figcaption>Hours per month</figcaption>
+        <figcaption>{t.story.hoursPerMonth}</figcaption>
         <BarChart
           values={s.byMonth.map((m) => m.durationS / 3600)}
-          labels={s.byMonth.map((m) => m.name[0])}
+          labels={s.byMonth.map((m) => fmt.monthLetter(m.month))}
           highlight={bm.month - 1}
           peakLabel={`${fmt.formatNumber(bm.durationS / 3600)} h`}
-          label={`Hours per month. Busiest: ${bm.name}.`}
+          label={`${t.story.hoursPerMonth}: ${bm.name}`}
         />
       </A>
     </>,
@@ -325,10 +272,10 @@ export function buildSlides(s, units, actions) {
     't-ink',
     <>
       <A d={0} className="kicker">
-        Every day, accounted for
+        {t.story.calendarKicker}
       </A>
       <A d={1} as="h2" className="big">
-        <CountUp to={s.activeDays} /> active {plural(s.activeDays, 'day')}
+        <CountUp to={s.activeDays} /> {fmt.nounFor(s.activeDays, 'activeDay')}
       </A>
       <A d={2} as="figure" className="viz">
         <CalendarHeat story={s} />
@@ -345,55 +292,93 @@ export function buildSlides(s, units, actions) {
     't-light',
     <>
       <A d={0} className="kicker">
-        Your rhythm
+        {t.story.rhythmKicker}
       </A>
       <A d={1} as="h2" className="big small">
-        A {fw.name},
-        <br />
-        {hourLabel(ph.hour)} kind of athlete.
+        {lines(t.story.rhythmTitle(fw.day, hour(ph.hour)))}
       </A>
       <A d={2} as="figure" className="viz">
-        <figcaption>Sessions by weekday</figcaption>
+        <figcaption>{t.story.byWeekday}</figcaption>
         <BarChart
           values={s.byWeekday.map((d) => d.count)}
-          labels={s.byWeekday.map((d) => d.name.slice(0, 3))}
+          labels={t.weekdaysShort}
           highlight={fw.day}
           peakLabel={String(fw.count)}
           height={120}
-          label={`Sessions by weekday. Most: ${fw.name}.`}
+          label={`${t.story.byWeekday}: ${fw.name}`}
         />
-        <figcaption>Sessions by start time</figcaption>
+        <figcaption>{t.story.byHour}</figcaption>
         <BarChart
           values={s.byHour.map((h) => h.count)}
-          labels={s.byHour.map((h) => (h.hour % 6 === 0 ? hourLabel(h.hour).replace(' ', '') : ''))}
+          labels={s.byHour.map((h) => (h.hour % 6 === 0 ? t.format.hourTick(h.hour) : ''))}
           highlight={ph.hour}
           peakLabel={String(ph.count)}
           height={110}
           gap={2}
-          label={`Sessions by start hour. Most: ${hourLabel(ph.hour)}.`}
+          label={`${t.story.byHour}: ${hour(ph.hour)}`}
         />
       </A>
     </>,
     9500,
   );
 
-  /* 10. Streak */
+  /* 10. Places, from the activity names */
+  if (places?.length >= 2) {
+    const [first] = places;
+    const countries = new Set(places.map((p) => p.country).filter(Boolean)).size;
+    push(
+      'places',
+      't-ink',
+      <>
+        <A d={0} className="kicker">
+          {t.story.placesKicker}
+        </A>
+        <A d={1} className="lead">
+          {t.story.placesLead}
+        </A>
+        <Mega d={2} value={places.length} />
+        <A d={3} className="lead">
+          {t.story.placesAfter(fmt.nounFor(places.length, 'placeIn'))}
+        </A>
+        {countries > 0 && (
+          <A d={4} className="sub">
+            {rich(t.story.placesSub(fmt.countOf(countries, 'countryIn'), first.name, first.count))}
+          </A>
+        )}
+        <A d={5} as="figure" className="viz">
+          <figcaption>{t.story.placesChart}</figcaption>
+          <RankBars
+            rows={places.slice(0, 5).map((p) => ({
+              key: p.key,
+              icon: '📍',
+              label: p.name,
+              value: p.count,
+              valueText: `${p.count}×`,
+              color: sportColor(dominant(p.cats)),
+            }))}
+          />
+        </A>
+      </>,
+      8500,
+    );
+  }
+
+  /* 11. Streak */
   if (s.streak.length >= 3) {
     const st = s.streak;
-    const quip = st.length >= 30 ? 'Absolutely relentless.' : st.length >= 14 ? "That's real commitment." : 'Momentum is a superpower.';
     push(
       'streak',
       't-sport',
       <>
         <A d={0} className="kicker">
-          Longest streak
+          {t.story.streakKicker}
         </A>
         <Mega d={1} value={st.length} />
         <A d={2} className="lead">
-          days in a row.
+          {t.story.streakAfter(fmt.nounFor(st.length, 'day'))}
         </A>
         <A d={4} className="sub">
-          From <b>{fmt.formatDate(st.start)}</b> to <b>{fmt.formatDate(st.end)}</b>, you didn't miss a single day. {quip}
+          {rich(t.story.streakSub(fmt.formatDate(st.start), fmt.formatDate(st.end)))} {t.story.quips[st.length >= 30 ? 2 : st.length >= 14 ? 1 : 0]}
         </A>
         <A d={3} as="div" className="flames">
           <span aria-hidden="true">{'🔥'.repeat(Math.min(st.length, 7))}</span>
@@ -404,7 +389,7 @@ export function buildSlides(s, units, actions) {
     );
   }
 
-  /* 11. Greatest hits */
+  /* 12. Greatest hits */
   if (s.top.length >= 3) {
     const byDistance = s.topBy === 'distance';
     push(
@@ -412,10 +397,10 @@ export function buildSlides(s, units, actions) {
       't-sport',
       <>
         <A d={0} className="kicker">
-          Your greatest hits
+          {t.story.hitsKicker}
         </A>
         <A d={1} as="h2" className="big small">
-          {byDistance ? 'Your 5 longest efforts' : 'Your 5 longest sessions'}
+          {byDistance ? t.story.hitsDistance(s.top.length) : t.story.hitsTime(s.top.length)}
         </A>
         <ol className="hits">
           {s.top.map((a, i) => (
@@ -440,7 +425,7 @@ export function buildSlides(s, units, actions) {
     );
   }
 
-  /* 12. Biggest climb */
+  /* 13. Biggest climb */
   const bc = s.biggestClimb;
   if (bc && bc.elevationGainM >= 400) {
     push(
@@ -448,34 +433,33 @@ export function buildSlides(s, units, actions) {
       't-blue',
       <>
         <A d={0} className="kicker">
-          Your biggest climb
+          {t.story.bigClimbKicker}
         </A>
         <A d={1} as="h2" className="big small">
           {bc.title}
         </A>
         <Mega d={2} value={imperial ? bc.elevationGainM / FOOT : bc.elevationGainM} unit={imperial ? 'ft' : 'm'} />
         <A d={4} className="sub">
-          {longDate(bc.date)}
-          {bc.distanceM ? ` · ${fmt.formatDistance(bc.distanceM, units)}` : ''} · {fmt.formatDuration(bc.durationS)}. Your legs still
-          remember.
+          {fmt.formatLongDate(bc.date)}
+          {bc.distanceM ? ` · ${fmt.formatDistance(bc.distanceM, units)}` : ''} · {fmt.formatDuration(bc.durationS)}. {t.story.bigClimbTail}
         </A>
         <div className="mountain" aria-hidden="true" />
       </>,
     );
   }
 
-  /* 13. Year over year */
+  /* 14. Year over year */
   if (s.previous) {
     const p = s.previous;
     const rows = [
-      ['Activities', fmt.formatNumber(p.count), fmt.formatNumber(s.count), change(s.count, p.count)],
-      ['Time', fmt.formatDuration(p.durationS), fmt.formatDuration(s.durationS), change(s.durationS, p.durationS)],
+      [t.story.yoyRows.count, fmt.formatNumber(p.count), fmt.formatNumber(s.count), change(s.count, p.count)],
+      [t.story.yoyRows.time, fmt.formatDuration(p.durationS), fmt.formatDuration(s.durationS), change(s.durationS, p.durationS)],
     ];
     if (s.distanceM > 1000 || p.distanceM > 1000) {
-      rows.push(['Distance', fmt.formatDistance(p.distanceM, units), fmt.formatDistance(s.distanceM, units), change(s.distanceM, p.distanceM)]);
+      rows.push([t.story.yoyRows.distance, fmt.formatDistance(p.distanceM, units), fmt.formatDistance(s.distanceM, units), change(s.distanceM, p.distanceM)]);
     }
     if (s.elevationGainM >= 200 || p.elevationGainM >= 200) {
-      rows.push(['Climbing', fmt.formatElevation(p.elevationGainM, units), fmt.formatElevation(s.elevationGainM, units), change(s.elevationGainM, p.elevationGainM)]);
+      rows.push([t.story.yoyRows.climb, fmt.formatElevation(p.elevationGainM, units), fmt.formatElevation(s.elevationGainM, units), change(s.elevationGainM, p.elevationGainM)]);
     }
     const main = change(s.durationS, p.durationS);
     push(
@@ -483,25 +467,24 @@ export function buildSlides(s, units, actions) {
       't-blue',
       <>
         <A d={0} className="kicker">
-          {s.year} vs {p.year}
-          {p.cutoff ? `, both up to ${fmt.formatMonthDay(p.cutoff)}` : ''}
+          {t.story.yoyKicker(s.year, p.year, p.cutoff ? fmt.formatMonthDay(p.cutoff) : '')}
         </A>
         <A d={1} as="h2" className="big small">
-          {main.up ? `${main.text} more time on the move.` : s.partial ? 'Not quite there yet.' : 'Quality over quantity.'}
+          {main.up ? t.story.yoyUp(main.text) : s.partial ? t.story.yoyDownSoFar : t.story.yoyDown}
         </A>
         <A d={2} className="sub">
-          {main.up ? 'You levelled up. The tale of the tape:' : `That's ${main.text} on time. The tale of the tape:`}
+          {main.up ? t.story.yoySubUp : t.story.yoySubDown(main.text)}
         </A>
         <A d={3} as="table" className="yoy">
           <thead>
             <tr>
               <th>
-                <span className="sr-only">Measure</span>
+                <span className="sr-only">{t.ui.measure}</span>
               </th>
               <th>{p.year}</th>
               <th>{s.year}</th>
               <th>
-                <span className="sr-only">Change</span>
+                <span className="sr-only">{t.story.change}</span>
               </th>
             </tr>
           </thead>
@@ -514,7 +497,7 @@ export function buildSlides(s, units, actions) {
                   <b>{now}</b>
                 </td>
                 <td className="chg">
-                  <span aria-hidden="true">{ch.up ? '▲' : '▼'}</span> {ch.text}
+                  <span aria-hidden="true">{ch.arrow}</span> {ch.text}
                 </td>
               </tr>
             ))}
@@ -525,14 +508,14 @@ export function buildSlides(s, units, actions) {
     );
   }
 
-  /* 14. Personality */
+  /* 15. Personality */
   const pm = s.persona.main;
   push(
     'persona',
     't-peach',
     <>
       <A d={0} className="kicker">
-        Your activity personality is…
+        {t.story.personaKicker}
       </A>
       <div className="persona-emoji" aria-hidden="true">
         {pm.emoji}
@@ -545,7 +528,7 @@ export function buildSlides(s, units, actions) {
       </A>
       {s.persona.badges.length > 0 && (
         <A d={6} as="div" className="badges">
-          <span className="badges-label">With hints of</span>
+          <span className="badges-label">{t.story.hints}</span>
           {s.persona.badges.map((b) => (
             <span className="badge" key={b.id}>
               {b.emoji} {b.name}
@@ -557,20 +540,21 @@ export function buildSlides(s, units, actions) {
     8000,
   );
 
-  /* 15. Summary card */
+  /* 16. Summary card */
   push('summary', 't-ink', <SummaryCard s={s} units={units} actions={actions} />, Infinity);
 
   return slides;
 }
 
 export function summaryCells(s, units) {
+  const c = t.story.cells;
   return [
-    ['Activities', fmt.formatNumber(s.count)],
-    ['Hours', fmt.formatNumber(s.durationS / 3600)],
-    s.distanceM > 1000 ? ['Distance', fmt.formatDistance(s.distanceM, units)] : ['Active days', fmt.formatNumber(s.activeDays)],
-    s.elevationGainM >= 200 ? ['Climbed', fmt.formatElevation(s.elevationGainM, units)] : ['Best streak', `${s.streak.length} d`],
-    ['Top sport', s.topSport ? s.topSport.cat.label : '–'],
-    ['Best month', s.busiestMonth.name],
+    [c.count, fmt.formatNumber(s.count)],
+    [c.hours, fmt.formatNumber(s.durationS / 3600)],
+    s.distanceM > 1000 ? [c.distance, fmt.formatDistance(s.distanceM, units)] : [c.days, fmt.formatNumber(s.activeDays)],
+    s.elevationGainM >= 200 ? [c.climb, fmt.formatElevation(s.elevationGainM, units)] : [c.streak, fmt.countOf(s.streak.length, 'day')],
+    [c.sport, s.topSport ? s.topSport.cat.label : '–'],
+    [c.month, fmt.capitalize(s.busiestMonth.name)],
   ];
 }
 
@@ -582,7 +566,7 @@ function SummaryCard({ s, units, actions }) {
           <span>
             activity <span className="light">recap</span>
           </span>
-          <span>{s.partial ? `${s.year} so far` : s.year}</span>
+          <span>{s.partial ? `${s.year} ${t.ui.soFar}` : s.year}</span>
         </div>
         <div className="card-persona">
           <span className="card-emoji" aria-hidden="true">
@@ -594,25 +578,25 @@ function SummaryCard({ s, units, actions }) {
           {summaryCells(s, units).map(([k, v]) => (
             <div key={k}>
               <dt>{k}</dt>
-              <dd>{v}</dd>
+              <dd className={v.length > 9 && /^\D+$/.test(v) ? 'long' : undefined}>{v}</dd>
             </div>
           ))}
         </dl>
       </A>
       <A d={2} as="div" className="story-actions">
         <button type="button" className="story-btn primary" onClick={actions.save} disabled={actions.busy}>
-          {actions.busy ? 'Saving…' : 'Save image'}
+          {actions.busy ? t.story.saving : t.story.save}
         </button>
         {actions.canShare && (
           <button type="button" className="story-btn" onClick={actions.share} disabled={actions.busy}>
-            Share
+            {t.story.share}
           </button>
         )}
         <button type="button" className="story-btn" onClick={actions.replay}>
-          Replay
+          {t.story.replay}
         </button>
         <button type="button" className="story-btn ghost" onClick={actions.close}>
-          Close
+          {t.story.closeShort}
         </button>
       </A>
     </>

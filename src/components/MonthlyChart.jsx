@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../i18n/index.js';
 import { useElementWidth } from '../hooks/useElementWidth.js';
 import { CATEGORIES } from '../lib/categories.js';
 import { formatMeasure, formatTick, niceScale, ticksFor, totalsValue } from '../lib/measures.js';
@@ -68,12 +69,12 @@ export default function MonthlyChart({ title, columns, measure, units }) {
       <div className="section-head">
         <h2>{title}</h2>
         <Segmented
-          label="View"
+          label={t.ui.view}
           value={view}
           onChange={setView}
           options={[
-            { value: 'chart', label: 'Chart' },
-            { value: 'table', label: 'Table' },
+            { value: 'chart', label: t.ui.chart },
+            { value: 'table', label: t.ui.table },
           ]}
         />
       </div>
@@ -95,7 +96,7 @@ export default function MonthlyChart({ title, columns, measure, units }) {
             className="chart-focus"
             tabIndex={0}
             role="img"
-            aria-label={`${title}, stacked by sport. Use the arrow keys to read each column, or switch to the table.`}
+            aria-label={t.dash.chartHelp(title)}
             onKeyDown={onKey}
             onFocus={() => setHover((h) => h ?? maxIndex)}
             onBlur={() => setHover(null)}
@@ -172,7 +173,7 @@ export default function MonthlyChart({ title, columns, measure, units }) {
             <thead>
               <tr>
                 <th scope="col" className="sticky-col">
-                  <span className="sr-only">Period</span>
+                  <span className="sr-only">{t.ui.period}</span>
                 </th>
                 {present.length > 1 &&
                   present.map((cat) => (
@@ -181,7 +182,7 @@ export default function MonthlyChart({ title, columns, measure, units }) {
                     </th>
                   ))}
                 <th scope="col" className="num">
-                  Total
+                  {t.ui.total}
                 </th>
               </tr>
             </thead>

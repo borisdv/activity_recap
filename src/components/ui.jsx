@@ -1,5 +1,11 @@
+import { t } from '../i18n/index.js';
 import { change } from '../lib/stats.js';
-import { formatNumber } from '../lib/format.js';
+import { formatPercent } from '../lib/format.js';
+
+/** Text from the dictionary where **asterisks** mark the emphasised part. */
+export function Rich({ text, as: Tag = 'strong' }) {
+  return text.split('**').map((part, i) => (i % 2 ? <Tag key={i}>{part}</Tag> : part));
+}
 
 export function Segmented({ label, options, value, onChange }) {
   return (
@@ -25,12 +31,12 @@ export function Delta({ current, previous }) {
   const ratio = change(current, previous);
   if (ratio == null) return null;
   const pct = Math.round(ratio * 100);
-  if (pct === 0) return <span className="delta flat">±0%</span>;
+  if (pct === 0) return <span className="delta flat">±{formatPercent(0)}</span>;
   const up = pct > 0;
   return (
     <span className={`delta ${up ? 'up' : 'down'}`}>
       <span aria-hidden="true">{up ? '▲' : '▼'}</span>
-      <span className="sr-only">{up ? 'up' : 'down'}</span> {formatNumber(Math.abs(pct))}%
+      <span className="sr-only">{up ? t.ui.up : t.ui.down}</span> {formatPercent(Math.abs(pct) / 100)}
     </span>
   );
 }

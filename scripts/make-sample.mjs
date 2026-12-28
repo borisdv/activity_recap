@@ -32,6 +32,24 @@ const thousands = (n) => Math.round(n).toLocaleString('en-US');
 // Gets a bit fitter every year.
 const FORM = { 2023: 0.78, 2024: 0.9, 2025: 1.0, 2026: 1.12 };
 
+// Garmin names activities after the nearest town. Mostly home, with a few trips
+// a year (by month and day, so the random sequence stays the same).
+const HOME = 'Bratislava';
+const TRIPS = [
+  ['02-08', '02-16', 'Innsbruck'],
+  ['04-12', '04-21', 'Palma'],
+  ['06-05', '06-09', 'Brno'],
+  ['07-10', '07-26', 'Vysoké Tatry'],
+  ['08-14', '08-25', 'Split'],
+  ['09-19', '09-22', 'Budapest'],
+  ['10-09', '10-13', 'Košice'],
+];
+let today = START;
+function town() {
+  const md = new Date(today).toISOString().slice(5, 10);
+  return TRIPS.find(([from, to]) => md >= from && md <= to)?.[2] ?? HOME;
+}
+
 const rows = [];
 function add(day, hour, a) {
   const d = new Date(day);
@@ -60,8 +78,8 @@ function run(kind, km) {
   const pace = between(285, 350); // s/km
   const types = { road: 'Running', trail: 'Trail Running', treadmill: 'Treadmill Running' };
   const titles = {
-    road: pick(['Riverton Running', 'Riverton Running', 'Morning Run', 'Tempo Run', 'Easy Run']),
-    trail: pick(['Ridge Trail Run', 'Forest Loop', 'Pine Hill Trail Running']),
+    road: pick([`${town()} Running`, `${town()} Running`, 'Morning Run', 'Tempo Run', 'Easy Run']),
+    trail: pick(['Ridge Trail Run', 'Forest Loop', `${town()} Trail Running`]),
     treadmill: 'Treadmill Running',
   };
   const s = km * pace * (kind === 'trail' ? 1.2 : 1);
@@ -80,8 +98,8 @@ function ride(kind, km) {
   const speed = { road: between(25, 31), gravel: between(20, 25), mtb: between(13, 18), indoor: between(28, 33), commute: between(18, 23) }[kind];
   const types = { road: 'Road Cycling', gravel: 'Gravel/Unpaved Cycling', mtb: 'Mountain Biking', indoor: 'Indoor Cycling', commute: 'Cycling' };
   const titles = {
-    road: pick(['Riverton Road Cycling', 'Coast Road Loop', 'Hill Repeats Ride', 'Long Ride']),
-    gravel: pick(['Gravel Loop', 'Riverton Gravel']),
+    road: pick([`${town()} Road Cycling`, 'Coast Road Loop', 'Hill Repeats Ride', 'Long Ride']),
+    gravel: pick(['Gravel Loop', `${town()} Gravel Cycling`]),
     mtb: pick(['Pine Hill MTB', 'Ridge Trails MTB']),
     indoor: pick(['Indoor Cycling', 'Zwift - Watopia', 'Turbo Intervals']),
     commute: 'Commute',
@@ -117,7 +135,7 @@ function timed(type, title, minutes, kcalPerMin, hr) {
 function hike(km) {
   return {
     type: 'Hiking',
-    title: pick(['Pine Ridge Hike', 'Summit Trail', 'Lakeside Hike', 'Valley Walk']),
+    title: pick([`${town()} Hiking`, 'Summit Trail', `${town()} Hiking`, 'Valley Walk']),
     distance: km.toFixed(2),
     seconds: (km / between(3.6, 4.8)) * 3600,
     calories: km * between(55, 70),
@@ -129,7 +147,7 @@ function hike(km) {
 function walk(km) {
   return {
     type: 'Walking',
-    title: pick(['Evening Walk', 'Riverton Walking', 'Park Walk']),
+    title: pick(['Evening Walk', `${town()} Walking`, 'Park Walk']),
     distance: km.toFixed(2),
     seconds: (km / between(4.6, 5.6)) * 3600,
     calories: km * between(45, 55),
@@ -140,6 +158,7 @@ function walk(km) {
 
 let vacationUntil = 0;
 for (let day = START; day <= END; day += DAY) {
+  today = day;
   const d = new Date(day);
   const year = d.getUTCFullYear();
   const month = d.getUTCMonth() + 1;
@@ -181,7 +200,7 @@ for (let day = START; day <= END; day += DAY) {
       if (winter && chance(0.3)) {
         add(day, 9, {
           type: 'Resort Skiing/Snowboarding',
-          title: pick(['Snowpeak Resort Skiing', 'Alpine Day']),
+          title: pick([`${town()} Resort Skiing`, 'Alpine Day']),
           distance: between(20, 45).toFixed(2),
           seconds: between(3, 5.5) * 3600,
           calories: between(900, 1600),
@@ -203,7 +222,7 @@ for (let day = START; day <= END; day += DAY) {
 }
 
 // A couple of standout days so the highlights have something to say.
-add(Date.UTC(2025, 9, 12), 8, { ...run('road', 42.2), title: 'Riverton Marathon', seconds: 42.2 * 300 });
+add(Date.UTC(2025, 9, 12), 8, { ...run('road', 42.2), title: `${town()} Marathon`, seconds: 42.2 * 300 });
 add(Date.UTC(2026, 5, 20), 6, { ...ride('road', 205), title: 'Midsummer Century', seconds: (205 / 27.5) * 3600, ascent: 2350 });
 add(Date.UTC(2026, 7, 2), 7, { ...hike(24), title: 'Twin Peaks Traverse', ascent: 1850 });
 

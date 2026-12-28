@@ -123,3 +123,10 @@ export const Close = (p) => (
     <path d="M6 6l12 12M18 6L6 18" />
   </Icon>
 );
+
+export const Pin = (p) => (
+  <Icon {...p}>
+    <path d="M12 21c4.5-4.6 6.5-8 6.5-11a6.5 6.5 0 10-13 0c0 3 2 6.4 6.5 11z" />
+    <circle cx="12" cy="10" r="2.4" />
+  </Icon>
+);

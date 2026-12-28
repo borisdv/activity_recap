@@ -9,6 +9,9 @@ function dayIndex(date) {
   return Date.UTC(y, m - 1, d) / DAY_MS;
 }
 
+/** Days since 1970, for differences between dates. */
+export const dayNumber = dayIndex;
+
 export function emptyTotals() {
   return { count: 0, distanceM: 0, durationS: 0, elevationGainM: 0, calories: 0 };
 }
@@ -153,10 +156,12 @@ export function comparisonFor(activities, year, dataEnd = latestDate(activities)
   const previous = forYear(activities, year - 1);
   if (!previous.length) return null;
   const cutoff = Number(dataEnd.slice(0, 4)) === year ? partialYearCutoff(dataEnd) : null;
+  const comparable = withinCutoff(previous, cutoff);
+  if (!comparable.length) return null; // e.g. last year's data only starts in December
   return {
     year: year - 1,
     cutoff, // 'MM-DD' or null for the full year
-    activities: withinCutoff(previous, cutoff),
+    activities: comparable,
   };
 }
 
@@ -189,8 +194,6 @@ export function change(current, previous) {
   return (current - previous) / previous;
 }
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
 function maxBy(list, key) {
   let best = null;
   for (const a of list) if ((a[key] ?? 0) > 0 && (!best || a[key] > best[key])) best = a;
@@ -209,9 +212,8 @@ export function highlights(activities) {
     if (!busiestMonth || t.durationS > busiestMonth.durationS) busiestMonth = { key, ...t };
   }
 
-  const weekdayCounts = Array(7).fill(0);
-  for (const a of activities) weekdayCounts[new Date(dayIndex(a.date) * DAY_MS).getUTCDay()]++;
-  const topWeekday = weekdayCounts.indexOf(Math.max(...weekdayCounts));
+  const perWeekday = weekdayCounts(activities);
+  const topWeekday = perWeekday.indexOf(Math.max(...perWeekday)); // Monday = 0
 
   const beforeNoon = activities.filter((a) => Number(a.start.slice(11, 13)) < 12).length;
 
@@ -220,7 +222,7 @@ export function highlights(activities) {
     biggestClimb: maxBy(activities, 'elevationGainM'),
     busiestMonth,
     favouriteWeekday: activities.length
-      ? { name: WEEKDAYS[topWeekday], count: weekdayCounts[topWeekday] }
+      ? { day: topWeekday, count: perWeekday[topWeekday] }
       : null,
     morningShare: activities.length ? beforeNoon / activities.length : null,
   };

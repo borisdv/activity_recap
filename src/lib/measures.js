@@ -1,11 +1,12 @@
 // The three things charts can measure: distance, time and number of activities.
 
+import { t } from '../i18n/index.js';
 import { distanceUnit, distanceValue, formatDuration, formatNumber } from './format.js';
 
 export const MEASURES = {
-  distance: { label: 'Distance' },
-  time: { label: 'Time' },
-  count: { label: 'Activities' },
+  distance: { get label() { return t.measures.distance; } },
+  time: { get label() { return t.measures.time; } },
+  count: { get label() { return t.measures.count; } },
 };
 
 /** Value of one activity in display units (km/mi, hours, or 1). */
@@ -31,13 +32,12 @@ export function formatMeasure(value, measure, units) {
 
 export function measureUnit(measure, units) {
   if (measure === 'distance') return distanceUnit(units);
-  if (measure === 'time') return 'hours';
-  return 'activities';
+  return t.measureUnits[measure];
 }
 
 /** Axis tick: full numbers under 10,000, compact (10K, 25K) above. */
 export function formatTick(value) {
-  if (Math.abs(value) >= 10_000) return `${formatNumber(value / 1000, 1)}K`;
+  if (Math.abs(value) >= 10_000) return t.format.thousands(formatNumber(value / 1000, 1));
   return formatNumber(value, 1);
 }
 

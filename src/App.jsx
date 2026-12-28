@@ -1,15 +1,19 @@
-import { Suspense, lazy, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { detectLanguage, setLanguage, t } from './i18n/index.js';
 import { mergeActivities, parseExportFile } from './lib/garmin.js';
 import { categoryById } from './lib/categories.js';
 import * as stats from './lib/stats.js';
-import { formatNumber } from './lib/format.js';
+import { countOf, formatNumber } from './lib/format.js';
 import { useFileDrop } from './hooks/useFileDrop.js';
 import Header from './components/Header.jsx';
 import ImportScreen from './components/ImportScreen.jsx';
 import FilterBar from './components/FilterBar.jsx';
 import DashboardView from './components/DashboardView.jsx';
 import CompareView from './components/CompareView.jsx';
+import PlacesView from './components/PlacesView.jsx';
+import { Rich } from './components/ui.jsx';
 
+const PosterView = lazy(() => import('./components/PosterView.jsx'));
 const StoryPlayer = lazy(() => import('./components/story/StoryPlayer.jsx'));
 
 const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/sample-activities.csv`;
@@ -18,6 +22,8 @@ const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/sample-activities.csv`;
 // reload starts from scratch.
 export default function App() {
   const [data, setData] = useState({ activities: [], isSample: false });
+  const [language, chooseLanguage] = useState(() => detectLanguage());
+  setLanguage(language); // before anything below reads a text
   const [units, setUnits] = useState('metric');
   const [csvUnits, setCsvUnits] = useState('metric');
   const [sport, setSport] = useState('all');
@@ -25,11 +31,16 @@ export default function App() {
   const [year, setYear] = useState(null);
   const [view, setView] = useState('dashboard');
   const [storyYear, setStoryYear] = useState(null);
-  const [status, setStatus] = useState(null); // { kind: 'info' | 'error', lines: string[] }
+  const [hideIndoor, setHideIndoor] = useState(true); // places: leave out virtual and indoor activities
+  const [status, setStatus] = useState(null); // { kind: 'info' | 'error', lines: () => string[] }, so it follows the language
   const [loading, setLoading] = useState(false);
   const fileInput = useRef(null);
   const dataRef = useRef(data);
   dataRef.current = data;
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   function addActivities(incoming, { sample = false } = {}) {
     // Real files replace the sample set rather than mixing with it.
@@ -51,30 +62,27 @@ export default function App() {
     let skipped = 0;
     for (const file of files) {
       if (/\.zip$/i.test(file.name)) {
-        problems.push(
-          `${file.name}: unzip the export first, then add the *_summarizedActivities.json files from DI_CONNECT/DI-Connect-Fitness.`,
-        );
+        problems.push(() => t.status.zip(file.name));
         continue;
       }
       try {
         const parsed = parseExportFile(file.name, await file.text(), { units: csvUnits });
         incoming.push(...parsed.activities);
         skipped += parsed.skipped;
-        if (!parsed.activities.length) problems.push(`${file.name}: no activities found.`);
+        if (!parsed.activities.length) problems.push(() => t.status.none(file.name));
       } catch (err) {
-        problems.push(`${file.name}: ${err.message}`);
+        problems.push(() => `${file.name}: ${t.errors[err.code] ?? err.message}`);
       }
     }
     const { added, duplicates } = incoming.length ? addActivities(incoming) : { added: 0, duplicates: 0 };
-    const lines = [];
-    if (added) {
-      const years = stats.yearsIn(dataRef.current.activities);
-      const span = years.length > 1 ? `${years.at(-1)}–${years[0]}` : String(years[0]);
-      lines.push(`Added ${formatNumber(added)} activities (${span}).`);
-    }
-    if (duplicates) lines.push(`${formatNumber(duplicates)} were already loaded.`);
-    if (skipped) lines.push(`${formatNumber(skipped)} rows had no date or type and were skipped.`);
-    lines.push(...problems);
+    const years = stats.yearsIn(dataRef.current.activities);
+    const span = years.length > 1 ? `${years.at(-1)}–${years[0]}` : String(years[0]);
+    const lines = () => [
+      ...(added ? [t.status.added(countOf(added, 'activity'), span)] : []),
+      ...(duplicates ? [t.status.duplicates(formatNumber(duplicates))] : []),
+      ...(skipped ? [t.status.skipped(formatNumber(skipped))] : []),
+      ...problems.map((text) => text()),
+    ];
     setStatus({ kind: problems.length && !added ? 'error' : 'info', lines });
     setLoading(false);
   }
@@ -89,13 +97,13 @@ export default function App() {
       addActivities(activities, { sample: true });
       setStatus(null);
     } catch (err) {
-      setStatus({ kind: 'error', lines: [`Couldn't load the sample data (${err.message}).`] });
+      setStatus({ kind: 'error', lines: () => [t.status.sampleFailed(err.message)] });
     }
     setLoading(false);
   }
 
   function clearData() {
-    if (!window.confirm('Remove all loaded activities?')) return;
+    if (!window.confirm(t.ui.clearConfirm)) return;
     dataRef.current = { activities: [], isSample: false };
     setData(dataRef.current);
     setSport('all');
@@ -144,6 +152,7 @@ export default function App() {
         }}
         units={units}
         onUnits={setUnits}
+        onLanguage={chooseLanguage}
         hasData={hasData}
         onAdd={() => fileInput.current?.click()}
         onClear={clearData}
@@ -159,20 +168,21 @@ export default function App() {
           e.target.value = '';
         }}
       />
-      <main>
+      {/* a new key re-mounts the page, so memoized texts follow the language */}
+      <main key={language}>
         {status && (
           <div className="status" data-kind={status.kind} role="status">
-            {status.lines.map((line, i) => (
+            {status.lines().map((line, i) => (
               <p key={i}>{line}</p>
             ))}
-            <button type="button" className="status-close" aria-label="Dismiss" onClick={() => setStatus(null)}>
+            <button type="button" className="status-close" aria-label={t.ui.dismiss} onClick={() => setStatus(null)}>
               ×
             </button>
           </div>
         )}
         {isSample && (
           <p className="status">
-            You're looking at <strong>made-up sample data</strong>. Add your own Garmin export to replace it.
+            <Rich text={t.ui.sample} />
           </p>
         )}
 
@@ -200,6 +210,31 @@ export default function App() {
               window.scrollTo({ top: 0 });
             }}
           />
+        ) : view === 'places' ? (
+          <PlacesView
+            filterBar={filterBar}
+            activities={filtered}
+            years={years}
+            year={activeYear}
+            onYear={setYear}
+            measure={activeMeasure}
+            units={units}
+            hideIndoor={hideIndoor}
+            onHideIndoor={setHideIndoor}
+          />
+        ) : view === 'poster' ? (
+          <Suspense fallback={null}>
+            <PosterView
+              activities={activities}
+              years={years}
+              year={activeYear}
+              onYear={setYear}
+              dataEnd={dataEnd}
+              units={units}
+              hideIndoor={hideIndoor}
+              onHideIndoor={setHideIndoor}
+            />
+          </Suspense>
         ) : (
           <DashboardView
             filterBar={filterBar}
@@ -217,8 +252,7 @@ export default function App() {
         )}
       </main>
       <footer className="footer">
-        Not affiliated with Garmin. Your files are read in this browser tab and never uploaded; reloading the page
-        clears them.
+        {t.ui.footer}
       </footer>
       {storyYear != null && hasData && (
         <Suspense fallback={null}>
@@ -227,13 +261,14 @@ export default function App() {
             year={storyYear}
             dataEnd={dataEnd}
             units={units}
+            hideIndoor={hideIndoor}
             onClose={() => setStoryYear(null)}
           />
         </Suspense>
       )}
       {dragging && (
         <div className="drop-overlay" aria-hidden="true">
-          <span>Drop your Garmin export to add it</span>
+          <span>{t.ui.drop}</span>
         </div>
       )}
     </>

@@ -1,6 +1,6 @@
 {
   "name": "activity-recap",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
   "description": "A yearly recap and year-over-year comparison of Garmin activity exports. Static React site; data stays in memory.",
   "type": "module",
@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "sample": "node scripts/make-sample.mjs"
+    "sample": "node scripts/make-sample.mjs",
+    "geo": "node scripts/make-geo.mjs"
   },
   "engines": {
     "node": ">=20.19"
@@ -22,6 +23,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",
-    "vite": "^8.3.8"
+    "topojson-client": "^3.1.0",
+    "vite": "^8.3.8",
+    "world-atlas": "^2.0.2"
   }
 }

@@ -4,7 +4,8 @@
 //     id, title, typeKey, typeLabel, category,
 //     start: 'YYYY-MM-DDTHH:MM:SS' (local wall-clock time), date: 'YYYY-MM-DD',
 //     year, month (1-12),
-//     distanceM, durationS, movingS, elevationGainM, calories, avgHr, maxHr
+//     distanceM, durationS, movingS, elevationGainM, calories, avgHr, maxHr,
+//     place, lat, lon (JSON exports only)
 //   }
 //
 // Missing values are null. Supported inputs:
@@ -12,6 +13,7 @@
 //   - *_summarizedActivities.json from the Garmin account data export
 //   - Activity lists from the Garmin Connect API (e.g. the python `garminconnect` lib)
 
+import { dictionaries } from '../i18n/index.js';
 import { parseCsv } from './csv.js';
 import { categorize, normalizeTypeKey, stripAccents, typeLabel } from './categories.js';
 
@@ -20,6 +22,14 @@ const MILE = 1609.344;
 const YARD = 0.9144;
 const FOOT = 0.3048;
 const KJ_PER_KCAL = 4.184;
+
+/** Thrown for files that can't be read; `code` picks the text in the dictionaries. */
+export class ImportError extends Error {
+  constructor(code) {
+    super(dictionaries.en.errors[code]);
+    this.code = code;
+  }
+}
 
 // ---------------------------------------------------------------- helpers
 
@@ -76,7 +86,13 @@ function wallClockFromLocalEpoch(ms) {
 
 const positive = (n) => (n != null && n > 0 ? n : null);
 
-function makeActivity({ title, type, start, distanceM, durationS, movingS, elevationGainM, calories, avgHr, maxHr }) {
+/** Coordinates in degrees, or nulls (0, 0 means "no position"). */
+function validPoint(lat, lon) {
+  const ok = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0);
+  return ok ? { lat, lon } : { lat: null, lon: null };
+}
+
+function makeActivity({ title, type, start, distanceM, durationS, movingS, elevationGainM, calories, avgHr, maxHr, place, lat, lon }) {
   const typeKey = normalizeTypeKey(type) || 'unknown';
   const category = categorize(typeKey);
   return {
@@ -97,6 +113,9 @@ function makeActivity({ title, type, start, distanceM, durationS, movingS, eleva
     calories: positive(calories),
     avgHr: positive(avgHr),
     maxHr: positive(maxHr),
+    // Only the JSON exports can carry these; see places.js for the CSV.
+    place: place?.trim() || null,
+    ...validPoint(lat, lon),
   };
 }
 
@@ -154,14 +173,10 @@ export function mapColumns(headerRow) {
  */
 export function parseGarminCsv(text, { units = 'metric' } = {}) {
   const rows = parseCsv(text);
-  if (rows.length === 0) throw new Error('The CSV file is empty.');
+  if (rows.length === 0) throw new ImportError('empty');
 
   const col = mapColumns(rows[0]);
-  if (col.type < 0 || col.date < 0) {
-    throw new Error(
-      "This doesn't look like a Garmin Connect activities CSV (no \"Activity Type\"/\"Typ aktivity\" or \"Date\"/\"Dátum\" column).",
-    );
-  }
+  if (col.type < 0 || col.date < 0) throw new ImportError('notGarmin');
 
   const imperial = units === 'imperial';
   const activities = [];
@@ -214,7 +229,7 @@ function extractActivityList(data) {
   }
   if (Array.isArray(data?.summarizedActivitiesExport)) return data.summarizedActivitiesExport;
   if (Array.isArray(data?.activities)) return data.activities;
-  throw new Error("This JSON file doesn't contain a list of Garmin activities.");
+  throw new ImportError('noList');
 }
 
 function typeOf(item) {
@@ -248,6 +263,9 @@ function fromJsonItem(item) {
       calories: cal != null ? cal / KJ_PER_KCAL : null,
       avgHr: parseNumber(item.avgHr),
       maxHr: parseNumber(item.maxHr),
+      place: item.locationName,
+      lat: item.startLatitude,
+      lon: item.startLongitude,
     });
   }
 
@@ -264,6 +282,9 @@ function fromJsonItem(item) {
     calories: parseNumber(item.calories),
     avgHr: parseNumber(item.averageHR ?? item.avgHr),
     maxHr: parseNumber(item.maxHR ?? item.maxHr),
+    place: item.locationName,
+    lat: item.startLatitude,
+    lon: item.startLongitude,
   });
 }
 
@@ -272,7 +293,7 @@ export function parseGarminJson(text) {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('The JSON file could not be read (invalid JSON).');
+    throw new ImportError('badJson');
   }
   const list = extractActivityList(data);
 

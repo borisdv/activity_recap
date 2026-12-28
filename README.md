@@ -10,8 +10,10 @@ clears everything.
 
 ## What you get
 
-Two views, switched with the pills at the top. A sport filter (or all sports)
-and a measure (distance, time or number of activities) apply to both.
+Four views, switched with the pills at the top, in Slovak, Czech or English (the
+browser's language decides at first; the menu at the top right changes it). A
+sport filter and a measure (distance, time or number of activities) apply to
+all but the poster.
 
 **Dashboard**, one year at a time (or all time), picked from the year strip:
 
@@ -39,7 +41,8 @@ Wrapped-style, tap-through story of the year (all sports):
   Everests or Eiffel Towers) and an estimated heartbeat count when heart-rate
   data is there
 - Top sport, peak month, a calendar heatmap of every day, your weekday and
-  start-time rhythm, longest streak, five longest efforts and biggest climb
+  start-time rhythm, the places you trained in, longest streak, five longest
+  efforts and biggest climb
 - This year against last year (on the same dates while the year is running)
 - A playful activity personality (The Early Bird, The Mountain Goat, The
   Metronome, …)
@@ -55,6 +58,22 @@ Wrapped-style, tap-through story of the year (all sports):
   elevation, active days, longest streak, each sport), with the change from the
   year before. While the current year is still running, every year is counted
   from Jan 1 to the same date; "Full years" switches that off.
+
+**Places**: where you trained, one card per country with a map and a list.
+
+- Garmin's CSV has no coordinates, but outdoor activities are named after the
+  town ("Košice Beh", "Valencia Running"). The town is read from that name and
+  looked up in a list of places that ships with the site.
+- "Hide indoor and virtual rides" is on by default and leaves out ROUVY, Zwift,
+  treadmill and similar. It only affects places, never the totals.
+- If several towns share a name, the one near your other activities is used; a
+  "?" marks the ones where that was a close call.
+- The account data export (JSON) can carry a location name and start
+  coordinates; those are used when they are there.
+
+**Poster**: the year (or all years) on one A4/A3 page with an optional name, in a
+light or dark style. Save it as a 2480×3507 PNG, share it, or print it to
+paper or a vector PDF.
 
 Also: km/mi toggle, light and dark mode, works on phones.
 
@@ -87,6 +106,7 @@ npm test          # unit tests for parsing and stats (Node's built-in runner)
 npm run build     # static site in dist/
 npm run preview   # serve the built site locally
 npm run sample    # regenerate public/samples/sample-activities.csv
+npm run geo -- <folder>   # rebuild public/geo from GeoNames dumps (see scripts/make-geo.mjs)
 ```
 
 The build uses relative paths, so `dist/` can be hosted anywhere static
@@ -107,10 +127,17 @@ src/lib/stats.js             totals, per sport / month / year, running totals
 src/lib/measures.js          distance / time / count values and chart scales
 src/lib/format.js            number, distance and duration formatting
 src/lib/insights.js          the plain-language sentences on the insight card
+src/i18n/                    texts in English, Slovak and Czech, plural forms
+src/lib/places.js            town from the activity name, coordinates, countries
+src/lib/geo.js               loading the map data, fitting a country, map labels
+src/lib/ring.js, palette.js  shared by the page, the poster and share images
+src/lib/exportSvg.js         poster SVG to PNG with the font embedded
+src/components/Poster.jsx    the poster, one SVG for preview, PNG and print
 src/lib/story.js             numbers and personality for the year story
 src/lib/shareImage.js        the story's 1080x1920 share image (canvas)
 src/components/story/        the story player, slides and their styles
 src/styles.css               styles and colour tokens (light and dark)
+public/geo/                  town names with coordinates, country outlines (gzip)
 public/samples/              made-up sample data in Garmin CSV format
 scripts/make-sample.mjs      sample-data generator
 test/                        unit tests
@@ -132,6 +159,14 @@ test/                        unit tests
 - Multisport parents (e.g. triathlons) are dropped from the JSON export when
   their individual legs are also present, so nothing is counted twice.
 - Zip files aren't read directly yet: unzip the export first.
+- Places need Garmin's automatic activity names. Renamed activities have no
+  town, unless the JSON export provides a location.
+- Map data: town names and coordinates from [GeoNames](https://www.geonames.org)
+  (CC BY 4.0; every Slovak and Czech village, neighbouring countries near the
+  border, European towns over 500 and other towns over 10,000 people), country
+  borders from [Natural Earth](https://www.naturalearthdata.com) (public
+  domain). The files are part of the site and are loaded only when places are
+  shown.
 - The Outfit font is bundled with the site (via `@fontsource-variable/outfit`),
   so the page makes no requests to font services or anywhere else.
 - The sport colours and the year-line colours were checked for colour-blind

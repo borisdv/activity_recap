@@ -1,24 +1,14 @@
 // Draws the year story's summary as a 1080x1920 PNG (phone story size).
 // Browser only: uses canvas, the Font Loading API and the Web Share API.
 
-import { formatDistance, formatElevation, formatNumber } from './format.js';
+import { t } from '../i18n/index.js';
+import { countOf, monthLetter } from './format.js';
+import { SPORT_COLORS } from './palette.js';
 import { summaryCells } from '../components/story/slides.jsx';
 
 const W = 1080;
 const H = 1920;
 const FONT = '"Outfit Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-
-// Canvas can't read CSS variables, so the light-theme sport colours are repeated here.
-const SPORT_HEX = {
-  running: '#f47230',
-  cycling: '#257de0',
-  swimming: '#00b894',
-  water: '#f2a600',
-  fitness: '#ee7fac',
-  walking: '#008a17',
-  winter: '#6a4ce2',
-  other: '#8f8f8f',
-};
 
 function hexToRgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
@@ -69,7 +59,7 @@ export async function renderShareImage(s, units) {
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d');
-  const accent = SPORT_HEX[s.topSport?.category] ?? SPORT_HEX.other;
+  const accent = SPORT_COLORS.light[s.topSport?.category ?? 'other'];
 
   ctx.fillStyle = '#0b0b0c';
   ctx.fillRect(0, 0, W, H);
@@ -96,7 +86,7 @@ export async function renderShareImage(s, units) {
   if (s.partial) {
     ctx.font = `400 44px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillText('so far', X, 500);
+    ctx.fillText(t.ui.soFar, X, 500);
   }
 
   // Personality
@@ -106,7 +96,7 @@ export async function renderShareImage(s, units) {
   ctx.fillText(pm.emoji, X - 4, 700);
   ctx.font = `400 32px ${FONT}`;
   ctx.fillStyle = 'rgba(255,255,255,0.65)';
-  ctx.fillText('My activity personality', X + 180, 612);
+  ctx.fillText(t.story.myPersona, X + 180, 612);
   ctx.fillStyle = '#fff';
   fitFont(ctx, pm.name, W - X * 2 - 180, 450, 72, 40);
   ctx.fillText(pm.name, X + 178, 684);
@@ -138,7 +128,7 @@ export async function renderShareImage(s, units) {
   const cy = gy + 3 * (ch + gap) + 40;
   ctx.fillStyle = 'rgba(255,255,255,0.62)';
   ctx.font = `400 30px ${FONT}`;
-  ctx.fillText('Hours per month', X, cy + 10);
+  ctx.fillText(t.story.hoursPerMonth, X, cy + 10);
   const top = cy + 40;
   const chartH = 190;
   const max = Math.max(...s.byMonth.map((m) => m.durationS), 1);
@@ -154,28 +144,24 @@ export async function renderShareImage(s, units) {
     ctx.fillStyle = 'rgba(255,255,255,0.62)';
     ctx.font = `400 26px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(m.name[0], x + bw / 2, top + chartH + 44);
+    ctx.fillText(monthLetter(m.month), x + bw / 2, top + chartH + 44);
     ctx.textAlign = 'left';
   });
 
   // Footer
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.font = `400 30px ${FONT}`;
-  const extra = s.distanceM > 1000 ? `${formatDistance(s.distanceM, units)} · ` : '';
-  const climb = s.elevationGainM >= 200 ? ` · ↑ ${formatElevation(s.elevationGainM, units)}` : '';
-  ctx.fillText(`${extra}${formatNumber(s.activeDays)} active days · longest streak ${s.streak.length}${climb}`, X, H - 64);
+  ctx.fillText(t.story.imageFooter(countOf(s.activeDays, 'activeDay'), countOf(s.streak.length, 'day')), X, H - 64);
 
   return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
 }
 
-const fileName = (s) => `activity-recap-${s.year}.png`;
-
-export async function saveShareImage(s, units) {
-  const blob = await renderShareImage(s, units);
+/** Offers a picture as a download. */
+export function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = fileName(s);
+  link.download = name;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -190,12 +176,21 @@ export function canShareFiles() {
   }
 }
 
-export async function shareImage(s, units) {
-  const blob = await renderShareImage(s, units);
-  const file = new File([blob], fileName(s), { type: 'image/png' });
+/** Opens the system share sheet with the picture. */
+export async function shareBlob(blob, name, title) {
   try {
-    await navigator.share({ files: [file], title: `My ${s.year} in motion` });
+    await navigator.share({ files: [new File([blob], name, { type: 'image/png' })], title });
   } catch {
     /* cancelled */
   }
+}
+
+const fileName = (s) => `activity-recap-${s.year}.png`;
+
+export async function saveShareImage(s, units) {
+  saveBlob(await renderShareImage(s, units), fileName(s));
+}
+
+export async function shareImage(s, units) {
+  await shareBlob(await renderShareImage(s, units), fileName(s), t.story.shareTitle(s.year));
 }

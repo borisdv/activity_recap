@@ -1,18 +1,12 @@
 import { useState } from 'react';
+import { t } from '../i18n/index.js';
 import { useElementWidth } from '../hooks/useElementWidth.js';
 import { CATEGORIES, categoryById } from '../lib/categories.js';
 import { CALENDAR_DAYS } from '../lib/stats.js';
 import * as fmt from '../lib/format.js';
+import { MONTH_STARTS, dayAngle, onCircle, spokes } from '../lib/ring.js';
 import { calendarLabel } from './CumulativeChart.jsx';
 import { DotMatrix } from './minis.jsx';
-
-const MONTH_STARTS = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
-
-function dominant(cats) {
-  let best = null;
-  for (const [id, v] of Object.entries(cats)) if (!best || v > cats[best]) best = id;
-  return best ?? 'other';
-}
 
 /**
  * The year as a ring: one spoke per calendar day, length = time trained that
@@ -26,9 +20,8 @@ export default function YearRing({ days, title, subtitle, units, consistency }) 
   const c = size / 2;
   const rOuter = c - 20;
   const rInner = rOuter * 0.6;
-  const maxDur = Math.max(1, ...days.map((d) => d.durationS));
-  const angle = (i) => ((-90 + ((i + 0.5) / CALENDAR_DAYS) * 360) * Math.PI) / 180;
-  const at = (r, a) => [c + r * Math.cos(a), c + r * Math.sin(a)];
+  const angle = dayAngle;
+  const at = (r, a) => onCircle(c, c, r, a);
 
   const onPointer = (e) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -57,7 +50,7 @@ export default function YearRing({ days, title, subtitle, units, consistency }) 
             width={size}
             height={size}
             role="img"
-            aria-label={`${title}: one spoke per day you were active, coloured by sport.`}
+            aria-label={t.dash.ringLabel(title)}
             onPointerMove={onPointer}
             onPointerDown={onPointer}
             onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)}
@@ -72,28 +65,22 @@ export default function YearRing({ days, title, subtitle, units, consistency }) 
                 <g key={start}>
                   <line x1={x1} y1={y1} x2={x2} y2={y2} className="ring-month-tick" />
                   <text x={lx} y={ly} dy="0.35em" textAnchor="middle" className="ring-month">
-                    {fmt.monthShort(m + 1)[0]}
+                    {fmt.monthLetter(m + 1)}
                   </text>
                 </g>
               );
             })}
-            {days.map((d, i) => {
-              if (!d.count) return null;
-              const len = 3 + (rOuter - rInner - 6) * Math.sqrt(d.durationS / maxDur);
-              const [x1, y1] = at(rInner + 3, angle(i));
-              const [x2, y2] = at(rInner + 3 + len, angle(i));
-              return (
-                <line
-                  key={i}
-                  x1={x1}
-                  y1={y1}
-                  x2={x2}
-                  y2={y2}
-                  className={`ring-spoke${hover === i ? ' active' : ''}`}
-                  style={{ stroke: `var(--cat-${dominant(d.cats)})` }}
-                />
-              );
-            })}
+            {spokes(days, c, c, rInner, rOuter).map(({ i, category, from, to }) => (
+              <line
+                key={i}
+                x1={from[0]}
+                y1={from[1]}
+                x2={to[0]}
+                y2={to[1]}
+                className={`ring-spoke${hover === i ? ' active' : ''}`}
+                style={{ stroke: `var(--cat-${category})` }}
+              />
+            ))}
             {hover != null && (
               <line
                 className="ring-cursor"
@@ -123,7 +110,7 @@ export default function YearRing({ days, title, subtitle, units, consistency }) 
                     </span>
                   </>
                 ) : (
-                  <span className="ring-center-sub">Rest day</span>
+                  <span className="ring-center-sub">{t.dash.restDay}</span>
                 )}
               </>
             ) : (
@@ -139,7 +126,7 @@ export default function YearRing({ days, title, subtitle, units, consistency }) 
       {consistency && (
         <div className="glass-card">
           <div className="glass-head">
-            <span>Consistency</span>
+            <span>{t.dash.consistency}</span>
             <strong>
               {fmt.formatNumber(consistency.share * 100)}
               <small>%</small>

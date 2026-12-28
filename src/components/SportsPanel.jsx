@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { categoryById } from '../lib/categories.js';
 import * as stats from '../lib/stats.js';
 import * as fmt from '../lib/format.js';
@@ -14,10 +15,10 @@ export default function SportsPanel({ list, cmp, sport, units, rhythm, year }) {
   return (
     <section className="dark-panel" aria-labelledby="sports-title">
       <div className="dark-head">
-        <h2 id="sports-title">{byType ? 'Activity types' : 'Sports'}</h2>
+        <h2 id="sports-title">{byType ? t.sports.typesTitle : t.sports.title}</h2>
         <p>
-          {year === 'all' ? 'All years' : year} · {rows.length} {byType ? 'types' : rows.length === 1 ? 'sport' : 'sports'}
-          {cmp ? ` · changes vs ${cmp.year}` : ''}
+          {year === 'all' ? t.ui.allYears : year} · {fmt.countOf(rows.length, byType ? 'type' : 'sport')}
+          {cmp ? ` · ${t.sports.changes(cmp.year)}` : ''}
         </p>
       </div>
       <div className="dark-body">
@@ -41,7 +42,7 @@ export default function SportsPanel({ list, cmp, sport, units, rhythm, year }) {
                   <div>
                     <h3>{byType ? r.key : cat.label}</h3>
                     <p>
-                      {fmt.formatNumber(r.count)} {r.count === 1 ? 'activity' : 'activities'} · {fmt.formatDuration(r.durationS)}
+                      {fmt.countOf(r.count, 'activity')} · {fmt.formatDuration(r.durationS)}
                     </p>
                   </div>
                 </div>
@@ -52,11 +53,11 @@ export default function SportsPanel({ list, cmp, sport, units, rhythm, year }) {
                   </span>
                   {cmp && (
                     <span className="sc-side">
-                      <span>vs {cmp.year}</span>
+                      <span>{t.ui.vs(cmp.year)}</span>
                       {p ? (
                         <Delta current={useDistance ? r.distanceM : r.durationS} previous={useDistance ? p.distanceM : p.durationS} />
                       ) : (
-                        <span className="delta">new</span>
+                        <span className="delta">{t.ui.isNew}</span>
                       )}
                     </span>
                   )}
@@ -64,7 +65,7 @@ export default function SportsPanel({ list, cmp, sport, units, rhythm, year }) {
                 <div
                   className="sc-bar"
                   role="meter"
-                  aria-label="Share of time"
+                  aria-label={t.sports.share}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(share * 100)}
@@ -72,9 +73,9 @@ export default function SportsPanel({ list, cmp, sport, units, rhythm, year }) {
                   <span style={{ width: `${(share * 100).toFixed(1)}%` }} />
                 </div>
                 <div className="sc-foot">
-                  <span>{fmt.formatPercent(share)} of your time</span>
+                  <span>{t.sports.ofTime(fmt.formatPercent(share))}</span>
                   {r.longest?.distanceM > 0 && (
-                    <span>longest {fmt.formatCategoryDistance(r.longest.distanceM, units, r.category)}</span>
+                    <span>{t.sports.longest(fmt.formatCategoryDistance(r.longest.distanceM, units, r.category))}</span>
                   )}
                 </div>
               </article>
@@ -111,7 +112,7 @@ function Gauge({ value, previous, previousLabel }) {
 
   return (
     <div className="gauge">
-      <svg width={size} height={c + 14} viewBox={`0 0 ${size} ${c + 14}`} role="img" aria-label={`Weekly rhythm ${fmt.formatNumber(value, 1)} activities per week`}>
+      <svg width={size} height={c + 14} viewBox={`0 0 ${size} ${c + 14}`} role="img" aria-label={t.sports.rhythmLabel(fmt.formatNumber(value, 1))}>
         <path d={arc(r - 12, Math.PI, 2 * Math.PI)} className="gauge-track" />
         <path d={arc(r + 4, Math.PI, 2 * Math.PI)} className="gauge-rim" />
         <path d={arc(r + 4, Math.PI, a)} className="gauge-value" />
@@ -128,10 +129,10 @@ function Gauge({ value, previous, previousLabel }) {
         <line x1={c} y1={c} x2={nx} y2={ny} className="gauge-needle" />
         <circle cx={c} cy={c} r="4" className="gauge-hub" />
       </svg>
-      <span className="gauge-label">Weekly rhythm</span>
+      <span className="gauge-label">{t.sports.rhythm}</span>
       <span className="gauge-value-text">
         {fmt.formatNumber(value, 1)}
-        <small> / week</small>
+        <small> {t.sports.perWeek}</small>
       </span>
       {previous != null && (
         <span className="gauge-prev-text">

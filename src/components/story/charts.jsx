@@ -1,8 +1,9 @@
 // Small charts drawn on story slides. Values that matter are also in the
 // slide's text; the summary card and the dashboard carry the rest.
 
-import { CALENDAR_LEVELS, MONTHS, calendarLevel } from '../../lib/story.js';
-import { formatDuration } from '../../lib/format.js';
+import { t } from '../../i18n/index.js';
+import { countOf, formatDate, formatDuration, monthShort } from '../../lib/format.js';
+import { calendarLabels, calendarLevel } from '../../lib/story.js';
 
 function barPath(x, y, w, h, r) {
   if (h <= 0) return '';
@@ -87,27 +88,27 @@ export function CalendarHeat({ story }) {
         <i
           key={key}
           className={`c l${lv}${future ? ' future' : ''}`}
-          title={info ? `${key} · ${formatDuration(info.durationS)}` : undefined}
+          title={info ? `${formatDate(key)} · ${formatDuration(info.durationS)}` : undefined}
         />,
       );
     }
     months.push(
       <div className="cal-m" key={m} style={{ '--i': m }}>
-        <span className="cal-name">{MONTHS[m].slice(0, 3)}</span>
+        <span className="cal-name">{monthShort(m + 1)}</span>
         <div className="cal-grid">{cells}</div>
       </div>,
     );
   }
   return (
     <>
-      <div className="cal" role="img" aria-label={`Calendar of ${y}: ${story.activeDays} active days, shaded by time moved.`}>
+      <div className="cal" role="img" aria-label={t.story.calendarLabel(y, countOf(story.activeDays, 'activeDay'))}>
         {months}
       </div>
       <div className="cal-legend" aria-hidden="true">
-        {CALENDAR_LEVELS.map((l, i) => (
-          <span key={l.label}>
+        {calendarLabels().map((label, i) => (
+          <span key={label}>
             <i className={`c l${i}`} />
-            {l.label}
+            {label}
           </span>
         ))}
       </div>

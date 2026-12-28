@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { CATEGORIES, categoryById } from '../lib/categories.js';
 import { MEASURES } from '../lib/measures.js';
 import { Segmented } from './ui.jsx';
@@ -7,9 +8,9 @@ export default function FilterBar({ sports, sport, onSport, measure, onMeasure, 
   const present = CATEGORIES.filter((c) => sports.includes(c.id));
   return (
     <div className="filter-bar">
-      <div className="chips" role="group" aria-label="Sport">
+      <div className="chips" role="group" aria-label={t.ui.sport}>
         <button type="button" className="chip" aria-pressed={sport === 'all'} onClick={() => onSport('all')}>
-          All sports
+          {t.ui.allSports}
         </button>
         {present.map((c) => (
           <button
@@ -24,14 +25,14 @@ export default function FilterBar({ sports, sport, onSport, measure, onMeasure, 
         ))}
       </div>
       <Segmented
-        label="Measure"
+        label={t.ui.measure}
         value={measure}
         onChange={onMeasure}
         options={Object.entries(MEASURES).map(([id, m]) => ({
           value: id,
           label: m.label,
           disabled: id === 'distance' && distanceDisabled,
-          title: id === 'distance' && distanceDisabled ? 'These activities have no distance' : undefined,
+          title: id === 'distance' && distanceDisabled ? t.ui.noDistance : undefined,
         }))}
       />
     </div>

@@ -1063,7 +1063,7 @@ button.link {
 .glass-card {
   position: relative;
   z-index: 1;
-  margin-top: -14px;
+  margin-top: 4px;
   display: grid;
   grid-template-columns: auto auto;
   grid-template-areas:
@@ -1632,7 +1632,11 @@ td.num .delta {
   }
 
   .nav-pills {
-    justify-content: center;
+    justify-content: safe center; /* scrolls from the first pill if they don't fit */
+  }
+
+  .pill {
+    padding: 7px 13px;
   }
 
   .cards-grid {
@@ -1642,6 +1646,12 @@ td.num .delta {
   .insight-card {
     grid-column: 1 / -1;
     min-height: 0;
+  }
+}
+
+@media (max-width: 440px) {
+  .brand > span {
+    display: none; /* the logo stays; the language menu needs the room */
   }
 }
 
@@ -1702,5 +1712,254 @@ td.num .delta {
 
   .sport-cards {
     grid-auto-columns: 82%;
+  }
+}
+
+/* ------------------------------------------------------------ language, checkbox, fields */
+
+.lang-select {
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.nav-pills {
+  position: relative;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}
+
+.field {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.field input {
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem; /* smaller text makes iOS zoom in on focus */
+}
+
+/* ------------------------------------------------------------ places */
+
+.country-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.country-map {
+  position: relative;
+  min-height: 1px;
+  margin-bottom: 12px;
+  contain: inline-size;
+}
+
+.country-map svg {
+  display: block;
+}
+
+.land {
+  fill: var(--soft);
+  stroke: var(--axis);
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+}
+
+.place-dot {
+  fill: var(--c);
+  fill-opacity: 0.88;
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.place-dot.virtual {
+  fill-opacity: 0.25;
+  stroke: var(--c);
+}
+
+.place-label {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.place-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.place-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.place-key {
+  align-self: center;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.place-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.place-value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.place-hint {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--text-2);
+  font-size: 0.7rem;
+  cursor: help;
+}
+
+.more {
+  margin-top: 10px;
+}
+
+.places-note {
+  max-width: 80ch;
+}
+
+/* ------------------------------------------------------------ poster */
+
+.poster-layout {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.poster-tools {
+  display: grid;
+  gap: 18px;
+  position: sticky;
+  top: 76px;
+}
+
+.poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.poster-frame {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.poster-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgb(16 24 40 / 0.08), 0 24px 60px rgb(16 24 40 / 0.16);
+}
+
+@media (max-width: 900px) {
+  .poster-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .poster-tools {
+    position: static;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  /* In the poster view only the poster goes on paper. */
+  body:has(.poster-svg) {
+    background: none;
+
+    & .topbar,
+    & .footer,
+    & .status,
+    & .page-head,
+    & .poster-tools {
+      display: none;
+    }
+
+    & main,
+    & .poster-layout {
+      display: block;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    & .poster-frame {
+      max-width: none;
+    }
+
+    & .poster-svg {
+      width: 210mm;
+      height: 296.9mm; /* a hair under A4, so no browser adds a second page */
+      border-radius: 0;
+      box-shadow: none;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
   }
 }

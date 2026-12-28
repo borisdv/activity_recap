@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useElementWidth } from '../hooks/useElementWidth.js';
 import { CALENDAR_DAYS } from '../lib/stats.js';
 import { formatMeasure, formatTick, niceScale, ticksFor } from '../lib/measures.js';
-import { monthShort } from '../lib/format.js';
+import { t } from '../i18n/index.js';
+import { formatMonthDay, monthLetter, monthShort } from '../lib/format.js';
 import { Tooltip } from './ui.jsx';
 
 const MONTH_STARTS = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
@@ -10,7 +11,7 @@ const MONTH_STARTS = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
 export function calendarLabel(index) {
   let m = 11;
   while (MONTH_STARTS[m] > index) m--;
-  return `${monthShort(m + 1)} ${index - MONTH_STARTS[m] + 1}`;
+  return formatMonthDay(`${m + 1}-${index - MONTH_STARTS[m] + 1}`);
 }
 
 /**
@@ -80,7 +81,7 @@ export default function CumulativeChart({ series, measure, units, colorOf, label
         className="chart-focus"
         tabIndex={0}
         role="img"
-        aria-label={`${label}. Use the arrow keys to move through the year.`}
+        aria-label={label}
         onKeyDown={onKey}
         onFocus={() => setHover((h) => h ?? series[0]?.endIndex ?? 0)}
         onBlur={() => setHover(null)}
@@ -96,7 +97,7 @@ export default function CumulativeChart({ series, measure, units, colorOf, label
           ))}
           {MONTH_STARTS.map((start, i) => (
             <text key={start} className="tick" x={x(start + 15)} y={height - 8} textAnchor="middle">
-              {narrow ? monthShort(i + 1)[0] : monthShort(i + 1)}
+              {narrow ? monthLetter(i + 1) : monthShort(i + 1)}
             </text>
           ))}
 
@@ -147,7 +148,7 @@ export default function CumulativeChart({ series, measure, units, colorOf, label
           x={x(hover)}
           y={m.top}
           width={width}
-          title={`Jan 1 – ${calendarLabel(hover)}`}
+          title={t.format.fromJan1(calendarLabel(hover))}
           rows={hoverRows}
         />
       )}

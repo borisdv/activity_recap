@@ -467,7 +467,7 @@
 
 .rank li {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 3cqw;
   font-size: 3.8cqw;
@@ -652,25 +652,27 @@
   margin-top: 2.5cqh;
   width: 100%;
   border-collapse: collapse;
-  font-size: 4cqw;
+  font-size: 3.6cqw;
   font-variant-numeric: tabular-nums;
 }
 
 .yoy th,
 .yoy td {
-  padding: 1.6cqh 1.5cqw;
+  padding: 1.6cqh 0 1.6cqh 2.4cqw;
   border-bottom: 1px solid rgb(255 255 255 / 0.18);
   text-align: right;
   white-space: nowrap;
 }
 
 .yoy th:first-child {
+  padding-left: 0;
   text-align: left;
   font-weight: 400;
   opacity: 0.85;
 }
 
 .yoy thead th {
+  color: inherit;
   font-size: 3.2cqw;
   font-weight: 500;
   opacity: 0.75;
@@ -772,6 +774,14 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.card-grid dd.long {
+  white-space: normal;
+  font-size: 4.4cqw;
+  font-weight: 400;
+  line-height: 1.15;
+  margin-top: 0.8cqh;
 }
 
 .story-actions {

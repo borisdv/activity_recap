@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { t } from '../../i18n/index.js';
+import { usePlaces } from '../../hooks/usePlaces.js';
+import { forYear } from '../../lib/stats.js';
 import { computeStory } from '../../lib/story.js';
 import { canShareFiles, saveShareImage, shareImage } from '../../lib/shareImage.js';
 import { Close, Pause, Play } from '../icons.jsx';
@@ -12,8 +15,11 @@ const HOLD_MS = 280;
  * slide, the left side (or ←) to go back, press and hold (or Space) to pause,
  * Esc to close.
  */
-export default function StoryPlayer({ activities, year, dataEnd, units, onClose }) {
+export default function StoryPlayer({ activities, year, dataEnd, units, hideIndoor, onClose }) {
   const story = useMemo(() => computeStory(activities, year, dataEnd), [activities, year, dataEnd]);
+  const inYear = useMemo(() => forYear(activities, year), [activities, year]);
+  // Counted before the map data arrives too, so slides never appear mid-story.
+  const { places } = usePlaces(inYear, hideIndoor);
   const [index, setIndex] = useState(0);
   const [run, setRun] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -57,7 +63,7 @@ export default function StoryPlayer({ activities, year, dataEnd, units, onClose 
     canShare,
   };
   // `actions` is rebuilt every render, but only `busy` changes what the slides show.
-  const slides = useMemo(() => buildSlides(story, units, actions), [story, units, busy, canShare]);
+  const slides = useMemo(() => buildSlides(story, units, actions, places), [story, units, busy, canShare, places]);
   slidesRef.current = slides;
   const slide = slides[Math.min(index, slides.length - 1)];
 
@@ -158,7 +164,7 @@ export default function StoryPlayer({ activities, year, dataEnd, units, onClose 
   };
 
   return (
-    <div className="story-overlay" role="dialog" aria-modal="true" aria-label={`Your ${year} story`}>
+    <div className="story-overlay" role="dialog" aria-modal="true" aria-label={t.story.label(year)}>
       <div
         ref={frameRef}
         className={`story-frame${holding ? ' holding' : ''}`}
@@ -179,21 +185,21 @@ export default function StoryPlayer({ activities, year, dataEnd, units, onClose 
 
         <div className="story-controls">
           <button type="button" className="sr-only story-skip" onClick={prev} disabled={index === 0}>
-            Previous slide
+            {t.story.prev}
           </button>
           <button type="button" className="sr-only story-skip" onClick={next} disabled={index === slides.length - 1}>
-            Next slide
+            {t.story.next}
           </button>
           <button
             type="button"
             className="story-icon"
-            aria-label={paused ? 'Play' : 'Pause'}
+            aria-label={paused ? t.story.play : t.story.pause}
             aria-pressed={paused}
             onClick={() => setPaused((p) => !p)}
           >
             {paused ? <Play size={18} /> : <Pause size={18} />}
           </button>
-          <button type="button" className="story-icon" aria-label="Close story" onClick={onClose}>
+          <button type="button" className="story-icon" aria-label={t.story.close} onClick={onClose}>
             <Close size={18} />
           </button>
         </div>
@@ -203,7 +209,7 @@ export default function StoryPlayer({ activities, year, dataEnd, units, onClose 
           className={`slide ${slide.theme}`}
           style={slide.color ? { '--c': slide.color } : undefined}
           aria-roledescription="slide"
-          aria-label={`${index + 1} of ${slides.length}`}
+          aria-label={t.story.slideOf(index + 1, slides.length)}
         >
           <div className="deco" aria-hidden="true">
             <i />
@@ -215,7 +221,7 @@ export default function StoryPlayer({ activities, year, dataEnd, units, onClose 
 
         {(paused || holding) && (
           <div className="paused-badge" aria-hidden="true">
-            Paused
+            {t.story.paused}
           </div>
         )}
       </div>

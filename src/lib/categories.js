@@ -1,19 +1,22 @@
 // Groups Garmin activity types (e.g. "trail_running", "Indoor Cycling",
 // "lap_swimming") into a handful of recap categories.
 
+import { t } from '../i18n/index.js';
+
 // The order is also the stacking order in charts and the order of the
 // colour slots (--cat-<id> in styles.css). That colour order was checked for
 // colour-blind separation between neighbours, so keep the two in sync.
+// `label` reads the current language.
 export const CATEGORIES = [
-  { id: 'running', label: 'Running', icon: '🏃', hasDistance: true },
-  { id: 'cycling', label: 'Cycling', icon: '🚴', hasDistance: true },
-  { id: 'swimming', label: 'Swimming', icon: '🏊', hasDistance: true },
-  { id: 'water', label: 'Paddling & Rowing', icon: '🛶', hasDistance: true },
-  { id: 'fitness', label: 'Gym & Fitness', icon: '🏋️', hasDistance: false },
-  { id: 'walking', label: 'Walking & Hiking', icon: '🥾', hasDistance: true },
-  { id: 'winter', label: 'Winter Sports', icon: '⛷️', hasDistance: true },
-  { id: 'other', label: 'Other', icon: '✨', hasDistance: false },
-];
+  { id: 'running', icon: '🏃', hasDistance: true },
+  { id: 'cycling', icon: '🚴', hasDistance: true },
+  { id: 'swimming', icon: '🏊', hasDistance: true },
+  { id: 'water', icon: '🛶', hasDistance: true },
+  { id: 'fitness', icon: '🏋️', hasDistance: false },
+  { id: 'walking', icon: '🥾', hasDistance: true },
+  { id: 'winter', icon: '⛷️', hasDistance: true },
+  { id: 'other', icon: '✨', hasDistance: false },
+].map((c) => Object.defineProperty(c, 'label', { get: () => t.cats[c.id], enumerable: true }));
 
 const BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
 

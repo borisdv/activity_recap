@@ -1,6 +1,8 @@
 // Tiny inline charts for the metric cards. Decorative summaries: every value
 // they show is also on the page as text or in a table.
 
+import { t } from '../i18n/index.js';
+
 const W = 96;
 const H = 34;
 
@@ -84,7 +86,7 @@ export function WeekdayCircles({ counts }) {
           <circle cx={i * 14 + 7} cy={8} r="5.2" className="mini-ring" />
           <circle cx={i * 14 + 7} cy={8} r={1 + (c / max) * 3.6} className={i === top ? 'mini-strong' : 'mini-soft'} />
           <text x={i * 14 + 7} y={21} textAnchor="middle" className="mini-label">
-            {'MTWTFSS'[i]}
+            {t.weekdayLetters[i]}
           </text>
         </g>
       ))}

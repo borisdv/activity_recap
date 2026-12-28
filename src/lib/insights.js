@@ -1,9 +1,10 @@
 // Plain-language summary sentences for the dashboard. Deterministic: they are
 // computed from the numbers on the page, nothing is generated or guessed.
 
+import { t } from '../i18n/index.js';
 import { CATEGORIES, categoryById } from './categories.js';
+import { capitalize, countOf, formatDistance, formatDuration, formatPercent, monthLong } from './format.js';
 import * as stats from './stats.js';
-import { formatDistance, formatDuration, formatNumber, formatPercent, monthLong } from './format.js';
 
 function headline(cur, prev, cmp, units) {
   const useDistance = cur.distanceM > 0 && prev.distanceM > 0;
@@ -11,17 +12,10 @@ function headline(cur, prev, cmp, units) {
   const b = useDistance ? prev.distanceM : prev.durationS;
   if (!b) return null;
   const diff = a - b;
-  const amount = useDistance ? formatDistance(Math.abs(diff), units) : formatDuration(Math.abs(diff));
-  const what = useDistance ? '' : ' of training';
-  if (Math.abs(diff) / b < 0.01) {
-    return cmp.cutoff ? `You're level with this point of ${cmp.year}.` : `Almost exactly the same as ${cmp.year}.`;
-  }
-  if (cmp.cutoff) {
-    return diff > 0
-      ? `You're ${amount}${what} ahead of this point in ${cmp.year}.`
-      : `You're ${amount}${what} behind this point in ${cmp.year}.`;
-  }
-  return diff > 0 ? `${amount}${what} more than in ${cmp.year}.` : `${amount}${what} less than in ${cmp.year}.`;
+  if (Math.abs(diff) / b < 0.01) return cmp.cutoff ? t.insight.level(cmp.year) : t.insight.same(cmp.year);
+  const amount = useDistance ? formatDistance(Math.abs(diff), units) : t.insight.training(formatDuration(Math.abs(diff)));
+  if (cmp.cutoff) return diff > 0 ? t.insight.ahead(amount, cmp.year) : t.insight.behind(amount, cmp.year);
+  return diff > 0 ? t.insight.more(amount, cmp.year) : t.insight.less(amount, cmp.year);
 }
 
 /** Biggest rise and biggest drop among sports that make up a real share of the year. */
@@ -42,14 +36,14 @@ function movers(list, prevList, cmp) {
   const parts = [];
   const up = changes[0]?.ratio > 0 ? changes[0] : null;
   const down = changes.at(-1)?.ratio < 0 ? changes.at(-1) : null;
-  if (up) parts.push(`${up.cat.label} is up ${formatPercent(up.ratio)}`);
+  if (up) parts.push(t.insight.up(up.cat.label.toLowerCase(), formatPercent(up.ratio)));
   if (down) {
     const label = down.cat.label.toLowerCase();
-    parts.push(down.ratio <= -0.995 ? `no ${label} ${cmp.cutoff ? 'yet' : 'this year'}` : `${label} is down ${formatPercent(-down.ratio)}`);
+    if (down.ratio > -0.995) parts.push(t.insight.down(label, formatPercent(-down.ratio)));
+    else parts.push(cmp.cutoff ? t.insight.noneYet(label) : t.insight.noneThisYear(label));
   }
   if (!parts.length) return null;
-  const sentence = parts.join(', ');
-  return `${sentence[0].toUpperCase()}${sentence.slice(1)}.`;
+  return `${capitalize(parts.join(', '))}.`;
 }
 
 /**
@@ -70,12 +64,12 @@ export function buildInsight({ list, cmp, units, sport }) {
     const rows = stats.byCategory(list);
     const total = rows.reduce((acc, r) => acc + r.durationS, 0) || 1;
     if (sport === 'all' && rows.length > 1 && sentences.length === 0) {
-      sentences.push(`Mostly ${categoryById(rows[0].category).label.toLowerCase()}: ${formatPercent(rows[0].durationS / total)} of your time.`);
+      sentences.push(t.insight.mostly(categoryById(rows[0].category).label.toLowerCase(), formatPercent(rows[0].durationS / total)));
     }
     const busiest = stats.highlights(list).busiestMonth;
     if (busiest) {
       const month = monthLong(Number(busiest.key.slice(5, 7)));
-      sentences.push(`${month} was the busiest month, with ${formatNumber(busiest.count)} activities.`);
+      sentences.push(t.insight.busiest(month, countOf(busiest.count, 'activity')));
     }
   }
   return sentences.slice(0, 2);

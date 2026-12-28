@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { t } from '../i18n/index.js';
 import * as stats from '../lib/stats.js';
 import * as fmt from '../lib/format.js';
 import { buildInsight } from '../lib/insights.js';
@@ -7,16 +8,17 @@ import SportsPanel, { splitUnit } from './SportsPanel.jsx';
 import MonthlyChart from './MonthlyChart.jsx';
 import Highlights from './Highlights.jsx';
 import { DotMatrix, Sparkline, TickBars, WeekdayCircles } from './minis.jsx';
-import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Clock, Mountain, Play, Pulse, Route, Sparkle } from './icons.jsx';
+import { ArrowUpRight, Calendar, Clock, Mountain, Play, Pulse, Route, Sparkle } from './icons.jsx';
 import { Delta } from './ui.jsx';
+import YearStrip from './YearStrip.jsx';
 
 const EVEREST_M = 8849;
 
 function greeting() {
   const h = new Date().getHours();
-  if (h >= 5 && h < 12) return 'Good morning';
-  if (h >= 12 && h < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (h >= 5 && h < 12) return t.dash.greeting[0];
+  if (h >= 12 && h < 18) return t.dash.greeting[1];
+  return t.dash.greeting[2];
 }
 
 function addDays(date, n) {
@@ -41,16 +43,18 @@ export default function DashboardView({ activities, years, year, onYear, dataEnd
   const partial = !isAll && days < 365;
   const sportCount = new Set(list.map((a) => a.category)).size;
 
+  const activityCount = fmt.countOf(s.count, 'activity');
+  const sportsText = sport === 'all' ? fmt.countOf(sportCount, 'sport') : '';
   const summary = isAll
-    ? `${fmt.formatNumber(s.count)} activities over ${years.length} ${years.length === 1 ? 'year' : 'years'}.`
+    ? t.dash.summaryAll(activityCount, fmt.countOf(years.length, 'year'))
     : partial
-      ? `Your ${year} so far: ${fmt.formatNumber(s.count)} activities${sport === 'all' ? ` across ${sportCount} ${sportCount === 1 ? 'sport' : 'sports'}` : ''}.`
-      : `In ${year} you logged ${fmt.formatNumber(s.count)} activities${sport === 'all' ? ` across ${sportCount} ${sportCount === 1 ? 'sport' : 'sports'}` : ''}.`;
+      ? t.dash.summarySoFar(year, activityCount, sportsText)
+      : t.dash.summaryYear(year, activityCount, sportsText);
 
   const header = (
     <div className="page-head">
       <div>
-        <h1>Dashboard</h1>
+        <h1>{t.dash.title}</h1>
         <p className="page-sub">
           {greeting()}. {summary}
         </p>
@@ -58,7 +62,7 @@ export default function DashboardView({ activities, years, year, onYear, dataEnd
           <span className="story-cta-icon" aria-hidden="true">
             <Play size={14} />
           </span>
-          Play your {storyYear} story
+          {t.dash.playStory(storyYear)}
         </button>
       </div>
       <YearStrip years={years} year={year} onYear={onYear} activities={activities} />
@@ -71,7 +75,7 @@ export default function DashboardView({ activities, years, year, onYear, dataEnd
         {header}
         {filterBar}
         <section className="card empty">
-          <p>No activities for this selection in {isAll ? 'any year' : year}.</p>
+          <p>{isAll ? t.ui.emptyAll : t.ui.empty(year)}</p>
         </section>
       </>
     );
@@ -101,7 +105,7 @@ export default function DashboardView({ activities, years, year, onYear, dataEnd
 
 function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, sport, units, measure, onCompare }) {
   const isAll = year === 'all';
-  const vs = cmp ? String(cmp.year) : null;
+  const vs = cmp ? t.ui.vs(cmp.year) : null;
 
   const buckets = useMemo(() => (isAll ? stats.byYearBuckets(list) : stats.byMonth(list)), [list, isAll]);
   const weeks = useMemo(() => stats.byWeek(list), [list]);
@@ -127,12 +131,12 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
       for (let m = 1; m <= 12; m++) activeCells.push(months.has(`${y}-${String(m).padStart(2, '0')}`));
     }
     activeCols = 12;
-    activeCaption = `${months.size} active months`;
+    activeCaption = fmt.countOf(months.size, 'activeMonth');
   } else {
     activeCells = weeks.slice(0, 52).map((w) => w.count > 0);
     activeCols = 13;
     const activeWeeks = weeks.filter((w) => w.count > 0).length;
-    activeCaption = `${activeWeeks} of ${Math.min(52, weeksCovered)} weeks active`;
+    activeCaption = t.dash.weeksActive(activeWeeks, Math.min(52, weeksCovered));
   }
 
   // Consistency card on the ring: active share of days plus the last 12 weeks.
@@ -144,7 +148,7 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
   const consistency = {
     share: s.activeDays / days,
     cells: consistencyCells,
-    caption: `of days active · dots show the last 12 weeks`,
+    caption: t.dash.consistencyCaption,
   };
 
   const perWeek = (v) => v / weeksCovered;
@@ -155,9 +159,9 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
     s.distanceM > 0 && {
       key: 'distance',
       icon: <Route />,
-      title: 'Distance',
+      title: t.dash.distance,
       delta: [s.distanceM, p?.distanceM],
-      extra: `${fmt.formatDistance(perWeek(s.distanceM), units)} a week`,
+      extra: t.dash.perWeek(fmt.formatDistance(perWeek(s.distanceM), units)),
       value: fmt.formatDistance(s.distanceM, units),
       viz: <Sparkline values={distanceSeries} />,
       open: () => onCompare('distance'),
@@ -165,9 +169,9 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
     {
       key: 'time',
       icon: <Clock />,
-      title: 'Time',
+      title: t.dash.time,
       delta: [s.durationS, p?.durationS],
-      extra: `${fmt.formatDuration(perWeek(s.durationS))} a week`,
+      extra: t.dash.perWeek(fmt.formatDuration(perWeek(s.durationS))),
       value: `${fmt.formatNumber(Math.round(s.durationS / 3600))} h`,
       viz: <TickBars values={timeTicks} />,
       open: () => onCompare('time'),
@@ -175,7 +179,7 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
     {
       key: 'count',
       icon: <Pulse />,
-      title: 'Activities',
+      title: t.dash.activities,
       delta: [s.count, p?.count],
       extra: activeCaption,
       value: fmt.formatNumber(s.count),
@@ -185,9 +189,9 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
     s.elevationGainM > 0 && {
       key: 'elevation',
       icon: <Mountain />,
-      title: 'Elevation gain',
+      title: t.dash.elevation,
       delta: [s.elevationGainM, p?.elevationGainM],
-      extra: `${fmt.formatNumber(s.elevationGainM / EVEREST_M, 1)}× Everest`,
+      extra: t.dash.everest(fmt.formatNumber(s.elevationGainM / EVEREST_M, 1)),
       value: fmt.formatElevation(s.elevationGainM, units),
       viz: <Sparkline values={elevationSeries} />,
       open: () => onCompare(null),
@@ -195,9 +199,9 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
     {
       key: 'days',
       icon: <Calendar />,
-      title: 'Active days',
+      title: t.dash.activeDays,
       delta: [s.activeDays, p?.activeDays],
-      extra: streak.length > 1 ? `Longest streak ${streak.length} days` : null,
+      extra: streak.length > 1 ? t.dash.streak(fmt.countOf(streak.length, 'day')) : null,
       value: fmt.formatNumber(s.activeDays),
       viz: <WeekdayCircles counts={stats.weekdayCounts(list)} />,
       open: () => onCompare(null),
@@ -216,8 +220,8 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
       : {
           key: b.month,
           label: fmt.monthShort(b.month),
-          shortLabel: fmt.monthShort(b.month)[0],
-          detailLabel: `${fmt.monthLong(b.month)} ${year}`,
+          shortLabel: fmt.monthLetter(b.month),
+          detailLabel: `${fmt.capitalize(fmt.monthLong(b.month))} ${year}`,
           cats: b.cats,
           total: b.total,
         },
@@ -228,8 +232,8 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
       <div className="dash-grid">
         <YearRing
           days={ringDays}
-          title={isAll ? 'All years' : String(year)}
-          subtitle={`${fmt.formatNumber(s.activeDays)} active days`}
+          title={isAll ? t.ui.allYears : String(year)}
+          subtitle={fmt.countOf(s.activeDays, 'activeDay')}
           units={units}
           consistency={consistency}
         />
@@ -239,12 +243,12 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
               <span className="icon-ring glass">
                 <Sparkle />
               </span>
-              <button type="button" className="arrow-btn light" aria-label="Compare years" onClick={() => onCompare(measure)}>
+              <button type="button" className="arrow-btn light" aria-label={t.dash.compareYears} onClick={() => onCompare(measure)}>
                 <ArrowUpRight />
               </button>
             </div>
-            <h3 className="mc-title">Insight</h3>
-            <p className="mc-sub">{cmp ? `Compared with ${cmp.cutoff ? `the same dates in ${cmp.year}` : cmp.year}` : 'From your activities'}</p>
+            <h3 className="mc-title">{t.dash.insight}</h3>
+            <p className="mc-sub">{!cmp ? t.dash.insightNone : cmp.cutoff ? t.dash.insightSame(cmp.year) : t.dash.insightYear(cmp.year)}</p>
             <div className="insight-text">
               {insight.map((line) => (
                 <p key={line}>{line}</p>
@@ -257,7 +261,7 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
               <article className="metric-card" key={c.key}>
                 <div className="mc-top">
                   <span className="icon-ring">{c.icon}</span>
-                  <button type="button" className="arrow-btn" aria-label={`Compare ${c.title.toLowerCase()} across years`} onClick={c.open}>
+                  <button type="button" className="arrow-btn" aria-label={t.dash.compareCard(c.title)} onClick={c.open}>
                     <ArrowUpRight />
                   </button>
                 </div>
@@ -265,7 +269,7 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
                 <p className="mc-sub">
                   {vs && c.delta[1] ? (
                     <>
-                      <Delta current={c.delta[0]} previous={c.delta[1]} /> vs {vs}
+                      <Delta current={c.delta[0]} previous={c.delta[1]} /> {vs}
                       {c.extra ? ' · ' : ''}
                     </>
                   ) : null}
@@ -286,57 +290,9 @@ function DashboardBody({ list, cmp, s, p, year, days, weeksCovered, dataEnd, spo
 
       <SportsPanel list={list} cmp={cmp} sport={sport} units={units} rhythm={rhythm} year={year} />
 
-      <MonthlyChart title={isAll ? 'Year by year' : 'Month by month'} columns={columns} measure={measure} units={units} />
+      <MonthlyChart title={isAll ? t.dash.yearByYear : t.dash.monthByMonth} columns={columns} measure={measure} units={units} />
 
       <Highlights list={list} year={year} units={units} />
     </>
-  );
-}
-
-/** Year picker styled like a date strip: arrows, years with activity dots, and All. */
-function YearStrip({ years, year, onYear, activities }) {
-  const asc = [...years].sort((a, b) => a - b);
-  const counts = new Map(asc.map((y) => [y, 0]));
-  for (const a of activities) counts.set(a.year, (counts.get(a.year) ?? 0) + 1);
-  const max = Math.max(1, ...counts.values());
-  const items = [...asc, 'all'];
-  const index = items.indexOf(year);
-  const go = (d) => {
-    const next = items[index + d];
-    if (next !== undefined) onYear(next);
-  };
-
-  return (
-    <nav className="year-strip" aria-label="Year">
-      <button type="button" className="strip-arrow" aria-label="Previous year" disabled={index <= 0} onClick={() => go(-1)}>
-        <ChevronLeft size={16} />
-      </button>
-      <div className="strip-items">
-        {items.map((y) => {
-          const count = y === 'all' ? activities.length : counts.get(y) ?? 0;
-          const dots = y === 'all' ? 0 : Math.max(count ? 1 : 0, Math.round((count / max) * 3));
-          return (
-            <button key={y} type="button" className="strip-item" aria-pressed={year === y} onClick={() => onYear(y)}>
-              <span className="strip-num">
-                {y === 'all' ? 'All' : y}
-                {dots > 0 && (
-                  <span className="strip-dots" aria-hidden="true">
-                    {Array.from({ length: dots }, (_, i) => (
-                      <i key={i} />
-                    ))}
-                  </span>
-                )}
-              </span>
-              <span className="strip-sub">
-                {fmt.formatNumber(count)} {count === 1 ? 'activity' : 'activities'}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <button type="button" className="strip-arrow" aria-label="Next year" disabled={index >= items.length - 1} onClick={() => go(1)}>
-        <ChevronRight size={16} />
-      </button>
-    </nav>
   );
 }
